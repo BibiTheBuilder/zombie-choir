@@ -107,7 +107,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
       <button type="button" id="high" aria-pressed="false">High voice</button>
     </div>
     <button class="go" id="play" type="button">Allow mic &amp; start</button>
-    <p class="fine">Any octave counts. Press H or tap the note to hear it again. P pauses. · v12</p>
+    <p class="fine">Any octave counts. Press H or tap the note to hear it again. P pauses. · v15</p>
     <button class="link" id="nomic" type="button">Play without mic (drag to aim)</button>
   </div>
 </div>
@@ -181,7 +181,7 @@ function now(){return actx?actx.currentTime:performance.now()/1000}
 function noiseBuf(dur){const b=actx.createBuffer(1,actx.sampleRate*dur,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function playRef(note){
   if(!actx||!note)return;
-  const midi=12*(voiceOct+1)+note.pc,f=440*Math.pow(2,(midi-69)/12),t0=actx.currentTime,dur=1.8;
+  const midi=12*(voiceOct+1)+note.pc,f=440*Math.pow(2,(midi-69)/12),t0=actx.currentTime,dur=1.3;
   // warm sung "ooh" tone: soft sawtooth + triangle through a low filter, gentle vibrato
   const out=actx.createGain(),lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(1800,f*4);lp.Q.value=0.7;
   out.gain.setValueAtTime(0,t0);out.gain.linearRampToValueAtTime(0.32,t0+0.12);out.gain.setValueAtTime(0.32,t0+dur-0.35);out.gain.linearRampToValueAtTime(0,t0+dur);
@@ -191,7 +191,7 @@ function playRef(note){
   vg.connect(a.frequency);vg.connect(b.frequency);
   a.connect(ag).connect(lp);b.connect(bg).connect(lp);lp.connect(out).connect(actx.destination);
   for(const o of [a,b,vib]){o.start(t0);o.stop(t0+dur+0.05)}
-  muteUntil=Math.max(muteUntil,t0+dur+0.2);
+  muteUntil=Math.max(muteUntil,t0+dur+0.05);
 }
 function bang(){
   if(!actx)return;const t0=actx.currentTime;
@@ -219,7 +219,7 @@ let corr=null;
 function detectPitch(){
   analyser.getFloatTimeDomainData(tbuf);
   const SIZE=tbuf.length;let rms=0;for(let i=0;i<SIZE;i++)rms+=tbuf[i]*tbuf[i];rms=Math.sqrt(rms/SIZE);
-  if(rms<0.012)return -1;
+  if(rms<0.007)return -1;
   let r1=0,r2=SIZE-1;const thr=0.2;
   for(let i=0;i<SIZE/2;i++)if(Math.abs(tbuf[i])<thr){r1=i;break}
   for(let i=1;i<SIZE/2;i++)if(Math.abs(tbuf[SIZE-i])<thr){r2=SIZE-i;break}
@@ -706,71 +706,69 @@ function drawScope(zb){
 }
 function rrp(x,y,w,h,r){rr(x,y,w,h,r)}
 function drawGun(){
-  const S=Math.min(W,H)*0.0021;const bob=reduced?0:(Math.sin(t*2.2)*4+Math.sin(t*1.1)*2);
-  const ang=((aimX-W/2)/W)*0.35+((aimY-H*0.5)/H)*0.06-0.32;
-  ctx.save();ctx.translate(W*0.66+(aimX-W/2)*0.1,H+40*S+bob+recoil*26*S);ctx.rotate(ang-recoil*0.14);ctx.scale(S,S);
-  const SK='#95633d',SKL='#ad784c',SKD='#6a4227',NAIL='#c99a7a';
-  // furry cat arm (orange tabby) coming up from the bottom
-  const FUR='#d0893f',FURL='#e8a95c',FURD='#9a5a24',PAWOL='#3a2412';
-  g=ctx.createLinearGradient(-20,0,95,0);g.addColorStop(0,FURD);g.addColorStop(0.5,FURL);g.addColorStop(1,FUR);
-  ctx.fillStyle=g;ctx.strokeStyle=PAWOL;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-26,90);
-  for(let i=0;i<=8;i++){const y=90-i*12;ctx.lineTo(-22+i*3+(i%2?-4:0),y)}
-  ctx.lineTo(74,-6);for(let i=8;i>=0;i--){const y=90-i*12;ctx.lineTo(96-i*2.6+(i%2?4:0),y)}ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle=FURD;ctx.lineWidth=5;for(const y of [70,48,26]){ctx.beginPath();ctx.moveTo(-14+(70-y)*0.25,y);ctx.quadraticCurveTo(36,y-12,88-(70-y)*0.2,y+2);ctx.stroke()}
-  // grip (polymer) behind fingers
-  g=ctx.createLinearGradient(6,0,48,0);g.addColorStop(0,'#141416');g.addColorStop(0.5,'#2c2d31');g.addColorStop(1,'#111113');
-  ctx.fillStyle=g;poly([[6,-46],[46,-46],[44,-118],[10,-122]]);ctx.strokeStyle='#08080a';ctx.lineWidth=2.5;ctx.stroke();
-  // trigger guard loop (left side)
-  ctx.strokeStyle='#1e1f22';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(10,-108);ctx.quadraticCurveTo(-14,-112,-8,-138);ctx.lineTo(8,-140);ctx.stroke();
-  // frame / dust cover
-  g=ctx.createLinearGradient(0,0,54,0);g.addColorStop(0,'#17181b');g.addColorStop(0.5,'#33353a');g.addColorStop(1,'#141517');
-  ctx.fillStyle=g;poly([[4,-118],[50,-118],[46,-142],[8,-142]]);
-  // slide: long, tapering away toward the muzzle
-  g=ctx.createLinearGradient(0,0,56,0);g.addColorStop(0,'#1a1b1e');g.addColorStop(0.35,'#4a4d54');g.addColorStop(0.55,'#5b5f67');g.addColorStop(1,'#18191c');
-  ctx.fillStyle=g;poly([[0,-136],[56,-136],[40,-262],[16,-262]]);ctx.strokeStyle='#08080a';ctx.lineWidth=2.5;ctx.stroke();
-  // top flat
-  ctx.fillStyle='rgba(255,255,255,.08)';poly([[16,-136],[40,-136],[33,-262],[23,-262]]);
-  // rear serrations
-  ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;
-  for(let i=0;i<7;i++){const y=-142-i*6,k=i*0.6;ctx.beginPath();ctx.moveTo(2+k,y);ctx.lineTo(12+k,y-2);ctx.moveTo(54-k,y);ctx.lineTo(44-k,y-2);ctx.stroke()}
-  // ejection port
-  ctx.fillStyle='#0d0d0f';ctx.fillRect(34,-200,12,26);ctx.fillStyle='rgba(200,170,90,.55)';ctx.fillRect(37,-196,5,8);
-  // rear sight (two posts with dots) and front sight
-  ctx.fillStyle='#101113';ctx.fillRect(12,-146,10,12);ctx.fillRect(34,-146,10,12);
-  ctx.fillStyle='#e9e2c9';ctx.beginPath();ctx.arc(17,-141,1.8,0,7);ctx.arc(39,-141,1.8,0,7);ctx.fill();
-  ctx.fillStyle='#101113';ctx.fillRect(25,-272,6,12);ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(28,-268,1.8,0,7);ctx.fill();
-  // muzzle
-  ctx.fillStyle='#050506';ctx.beginPath();ctx.ellipse(28,-262,7,2.6,0,0,7);ctx.fill();
-  // ---- cat paw wrapped round the grip ----
+  const S=Math.min(W,H)*0.0019;const bob=reduced?0:(Math.sin(t*2.2)*4+Math.sin(t*1.1)*2);
+  const ang=((aimX-W/2)/W)*0.3+((aimY-H*0.5)/H)*0.05-0.14;
+  ctx.save();ctx.translate(W*0.6+(aimX-W/2)*0.1,H-8*S+bob+recoil*26*S);ctx.rotate(ang-recoil*0.14);ctx.scale(S,S);
   ctx.lineJoin='round';ctx.lineCap='round';
-  // toes curling round the left of the grip, little claws out
-  const toe=(x,y,r)=>{g=ctx.createRadialGradient(x-r*0.3,y-r*0.3,1,x,y,r);g.addColorStop(0,FURL);g.addColorStop(1,FUR);
-    ctx.fillStyle=g;ctx.strokeStyle=PAWOL;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#f6efe4';ctx.strokeStyle=PAWOL;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-r*0.7,y-2);ctx.quadraticCurveTo(x-r-7,y,x-r-4,y+5);ctx.lineTo(x-r*0.6,y+3);ctx.closePath();ctx.fill();ctx.stroke()};
-  toe(6,-58,12);toe(2,-78,12.5);toe(4,-98,12);
-  // trigger toe
-  toe(2,-122,10);
-  // big fluffy paw over the back of the grip
-  g=ctx.createRadialGradient(44,-90,4,40,-80,52);g.addColorStop(0,FURL);g.addColorStop(0.7,FUR);g.addColorStop(1,FURD);
-  ctx.fillStyle=g;ctx.strokeStyle=PAWOL;ctx.lineWidth=2.8;ctx.beginPath();
-  ctx.moveTo(12,-4);ctx.lineTo(74,-4);
-  for(let i=0;i<=10;i++){const a=-0.1-i/10*Math.PI*0.95;const r=40+(i%2?3:-1);ctx.lineTo(42+Math.cos(a)*r*0.95,-62+Math.sin(a)*r*1.25)}
+  const SK='#a8754e',SKL='#c99363',SKD='#734a2c',OL='#3f2716';
+  let g;
+  // shirt cuff, bottom right (white with thin blue stripes, like the reference)
+  ctx.save();ctx.beginPath();ctx.moveTo(30,170);ctx.lineTo(170,170);ctx.lineTo(150,46);ctx.quadraticCurveTo(96,26,46,58);ctx.closePath();
+  ctx.fillStyle='#dfe3ea';ctx.fill();ctx.clip();ctx.strokeStyle='rgba(60,80,140,.45)';ctx.lineWidth=2;
+  for(let k=-4;k<10;k++){ctx.beginPath();ctx.moveTo(20+k*16,180);ctx.lineTo(60+k*16,30);ctx.stroke()}ctx.restore();
+  ctx.strokeStyle='#7d8594';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(46,58);ctx.quadraticCurveTo(96,26,150,46);ctx.stroke();
+  // forearm rising out of the cuff toward the fist
+  g=ctx.createLinearGradient(10,0,120,0);g.addColorStop(0,SKD);g.addColorStop(0.45,SKL);g.addColorStop(1,SK);
+  ctx.fillStyle=g;ctx.strokeStyle=OL;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(50,58);ctx.bezierCurveTo(30,30,14,8,10,-16);ctx.lineTo(80,-14);ctx.bezierCurveTo(92,10,112,28,132,40);ctx.quadraticCurveTo(92,28,50,58);ctx.closePath();ctx.fill();ctx.stroke();
+  // fist, seen from behind: thumb side on the left, knuckles top right
+  g=ctx.createRadialGradient(52,-86,6,40,-66,78);g.addColorStop(0,SKL);g.addColorStop(0.65,SK);g.addColorStop(1,SKD);
+  ctx.fillStyle=g;ctx.strokeStyle=OL;ctx.lineWidth=2.6;ctx.beginPath();
+  ctx.moveTo(10,-12);
+  ctx.bezierCurveTo(-10,-30,-16,-62,-10,-92);      // thumb-side edge
+  ctx.bezierCurveTo(-6,-112,4,-126,16,-128);       // top of the thumb pad
+  ctx.lineTo(48,-128);                             // web of the hand under the gun
+  ctx.bezierCurveTo(62,-130,76,-124,84,-112);      // first knuckle
+  ctx.bezierCurveTo(94,-100,96,-80,92,-62);        // curled fingers on the right
+  ctx.bezierCurveTo(88,-38,84,-22,80,-12);
   ctx.closePath();ctx.fill();ctx.stroke();
-  // knuckle bumps of the toes on top + tabby stripes
-  ctx.strokeStyle=PAWOL;ctx.lineWidth=1.8;
-  for(const [x,y] of [[20,-104],[34,-110],[48,-108],[60,-98]]){ctx.beginPath();ctx.arc(x,y,7,Math.PI*1.05,Math.PI*1.95);ctx.stroke()}
-  ctx.strokeStyle=FURD;ctx.lineWidth=4;for(const [a,b] of [[-40,-60],[-62,-82],[-20,-38]]){ctx.beginPath();ctx.moveTo(18,a);ctx.quadraticCurveTo(44,a-10,70,b+22);ctx.stroke()}
-  // little pink bean peeking out under the trigger toe
-  ctx.fillStyle='#f19aa6';ctx.strokeStyle=PAWOL;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(-2,-116,4,3,0.3,0,7);ctx.fill();ctx.stroke();
-  // thumb-toe (dewclaw) along the frame
-  toe(14,-136,9);
-  // muzzle flash
-  if(flash>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.translate(28,-280);const f=flash;
+  // curled index finger peeking at the top right
+  g=ctx.createLinearGradient(70,0,100,0);g.addColorStop(0,SK);g.addColorStop(1,SKD);
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(66,-126);ctx.bezierCurveTo(84,-136,102,-124,98,-104);ctx.bezierCurveTo(96,-94,88,-92,82,-98);ctx.closePath();ctx.fill();ctx.stroke();
+  // knuckles, tendons, a soft highlight, the wrist crease
+  ctx.strokeStyle='rgba(80,48,26,.5)';ctx.lineWidth=1.7;
+  ctx.beginPath();ctx.moveTo(60,-118);ctx.quadraticCurveTo(70,-124,78,-116);ctx.moveTo(80,-100);ctx.quadraticCurveTo(88,-104,92,-94);ctx.moveTo(84,-78);ctx.quadraticCurveTo(92,-80,93,-70);ctx.stroke();
+  for(const [x0,x1] of [[30,58],[42,72],[54,84]]){ctx.beginPath();ctx.moveTo(x0,-28);ctx.quadraticCurveTo((x0+x1)/2+4,-70,x1,-104);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(12,-14);ctx.quadraticCurveTo(44,-6,80,-12);ctx.stroke();
+  ctx.fillStyle='rgba(255,225,190,.14)';ctx.beginPath();ctx.ellipse(56,-78,16,30,0.15,0,7);ctx.fill();
+  // thumb: a long pad along the left, tip pressing the side of the gun
+  g=ctx.createLinearGradient(-14,0,22,0);g.addColorStop(0,SKD);g.addColorStop(0.6,SKL);g.addColorStop(1,SK);
+  ctx.fillStyle=g;ctx.strokeStyle=OL;ctx.lineWidth=2.3;ctx.beginPath();
+  ctx.moveTo(-8,-62);ctx.bezierCurveTo(-14,-96,-6,-122,8,-138);ctx.bezierCurveTo(14,-144,22,-140,20,-130);
+  ctx.bezierCurveTo(16,-112,12,-90,10,-66);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d9ab8a';ctx.beginPath();ctx.ellipse(13,-134,3.6,5,0.5,0,7);ctx.fill();
+  // ---- the pistol, rear end sitting in the web of the hand, pointing away ----
+  g=ctx.createLinearGradient(4,0,52,0);g.addColorStop(0,'#141517');g.addColorStop(0.5,'#33353a');g.addColorStop(1,'#121315');
+  ctx.fillStyle=g;poly([[6,-120],[50,-120],[47,-142],[9,-142]]);ctx.strokeStyle='#08080a';ctx.lineWidth=2.5;ctx.stroke();
+  g=ctx.createLinearGradient(0,0,56,0);g.addColorStop(0,'#1a1b1e');g.addColorStop(0.35,'#4a4d54');g.addColorStop(0.55,'#5b5f67');g.addColorStop(1,'#18191c');
+  ctx.fillStyle=g;poly([[2,-136],[54,-136],[40,-268],[16,-268]]);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.08)';poly([[17,-136],[39,-136],[33,-268],[23,-268]]);
+  ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;
+  for(let i=0;i<7;i++){const y=-142-i*6,k=i*0.6;ctx.beginPath();ctx.moveTo(4+k,y);ctx.lineTo(13+k,y-2);ctx.moveTo(52-k,y);ctx.lineTo(43-k,y-2);ctx.stroke()}
+  ctx.fillStyle='#0d0d0f';ctx.fillRect(34,-205,11,26);ctx.fillStyle='rgba(200,170,90,.55)';ctx.fillRect(37,-200,5,8);
+  // hammer and rear block, like the reference
+  ctx.fillStyle='#0e0e10';rr(18,-134,20,16,3);ctx.fill();ctx.fillStyle='#232428';ctx.fillRect(22,-131,12,10);
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;for(let y=-130;y<-121;y+=2){ctx.beginPath();ctx.moveTo(23,y);ctx.lineTo(33,y);ctx.stroke()}
+  // sights
+  ctx.fillStyle='#101113';ctx.fillRect(12,-148,10,12);ctx.fillRect(34,-148,10,12);
+  ctx.fillStyle='#e9e2c9';ctx.beginPath();ctx.arc(17,-143,1.8,0,7);ctx.arc(39,-143,1.8,0,7);ctx.fill();
+  ctx.fillStyle='#101113';ctx.fillRect(25,-278,6,12);ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(28,-274,1.8,0,7);ctx.fill();
+  ctx.fillStyle='#050506';ctx.beginPath();ctx.ellipse(28,-268,7,2.6,0,0,7);ctx.fill();
+  if(flash>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.translate(28,-286);const f=flash;
     const rg=ctx.createRadialGradient(0,0,0,0,0,80*f);rg.addColorStop(0,'rgba(255,240,200,.95)');rg.addColorStop(0.4,'rgba(255,150,40,.7)');rg.addColorStop(1,'rgba(255,80,20,0)');
     ctx.fillStyle=rg;ctx.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=(i%2?34:85)*f;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}
   ctx.restore();
 }
-
 function drawLunge(zb){
   const a=Math.min(1,zb.attack/0.95),e=a*a*(3-2*a);const P=zb.P;if(!P)return;
   const k0=P.h/100,k=lerp(k0,Math.max(W,H)/5.2,e);
@@ -837,7 +835,7 @@ function frame(ts){
       }else{
         const zb=live[0];pitch=listening?detectPitch():-1;
         if(pitch>0){const midi=69+12*Math.log2(pitch/440);const d=wrapCents((midi-(60+zb.note.pc))*100);
-          if(zb.voiced<0.05)zb.dSm=d;else zb.dSm=wrapCents(zb.dSm+wrapCents(d-zb.dSm)*0.18);zb.voiced=Math.min(1,zb.voiced+dt*4)}
+          if(zb.voiced<0.05)zb.dSm=d;else zb.dSm=wrapCents(zb.dSm+wrapCents(d-zb.dSm)*0.5);zb.voiced=Math.min(1,zb.voiced+dt*10)}
         else zb.voiced=Math.max(0,zb.voiced-dt*1.2);
       }
     }
@@ -845,7 +843,7 @@ function frame(ts){
       let targetY;
       if(mode==='voice'){targetY=zb.voiced>0.15?zb.hy-clampC(zb.dSm)/600*range:zb.hy+range*0.9;zb.tol=Math.max(zb.hr*1.2,range*tolC/600)}
       else{targetY=pointers[zb.lane]??(zb.hy+range*0.8);zb.tol=Math.max(zb.hr*1.5,game==='hard'?18:24)}
-      zb.sx+=(zb.hx-zb.sx)*Math.min(1,dt*8);zb.sy+=(targetY-zb.sy)*Math.min(1,dt*10);
+      zb.sx+=(zb.hx-zb.sx)*Math.min(1,dt*12);zb.sy+=(targetY-zb.sy)*Math.min(1,dt*(mode==='voice'?24:10));
       zb.offset=zb.sy-zb.hy;
       const on=Math.abs(zb.offset)<zb.tol&&zb.z>0.02&&(mode==='aim'||zb.voiced>0.2);
       zb.lock=on?zb.lock+dt:Math.max(0,zb.lock-dt*0.8);
