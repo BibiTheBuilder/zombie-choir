@@ -1,9 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
 <title>Zombie Choir</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Creepster&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/creepster-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Fonts are stored with the game (no Google request). SIL Open Font License, see fonts/OFL-*.txt */
+@font-face{font-family:'Creepster';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/creepster-400.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-condensed-500.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format('woff2')}
+</style>
 <style>
 /* Layout: one full-screen canvas (school hallway, first person) with a thin HUD and overlays on top. Single dark look on purpose. */
 :root{
@@ -117,7 +121,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
     </div>
     </div>
     <button class="go" id="play" type="button">Allow mic &amp; start</button>
-    <p class="fine">Sing the note in the octave you hear. Press H or tap the note to hear it again. P pauses. · v24</p>
+    <p class="fine">Sing the note in the octave you hear. Press H or tap the note to hear it again. P pauses. · v25</p>
     <button class="link" id="nomic" type="button">Play without mic (drag to aim)</button>
   </div>
 </div>
