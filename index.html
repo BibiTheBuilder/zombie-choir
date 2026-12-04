@@ -99,17 +99,16 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
 <div class="overlay" id="start">
   <div class="card">
     <h1>Zombie Choir</h1>
-    <p>Zombies stagger down a ruined street, one at a time. Sing the note over each one's head. Get on pitch and the scope tightens, turns red and fires.</p>
+    <p>ZOMBIES INCOMING!! Sing the note over their heads! On pitch? Scope goes RED. <strong>BOOM!!!</strong></p>
     <div class="seg" role="group" aria-label="Game">
       <button type="button" id="m-easy" aria-pressed="true">Easy</button>
-      <button type="button" id="m-hard" aria-pressed="false">Hard · half tones</button>
+      <button type="button" id="m-hard" aria-pressed="false">Harder</button>
       <button type="button" id="m-chaos" aria-pressed="false">Chaos</button>
     </div>
     <div class="seg" role="group" aria-label="Note length">
       <button type="button" id="n-short" aria-pressed="true">Short notes</button>
       <button type="button" id="n-long" aria-pressed="false">Long notes</button>
     </div>
-    <p class="fine" id="modehint">Natural notes only: do, re, mi, fa, sol, la, ti.</p>
     <div class="voices">
       <span class="vlabel">Your voice</span>
       <div class="seg" role="group" aria-label="Your voice">
@@ -121,7 +120,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
     </div>
     </div>
     <button class="go" id="play" type="button">Allow mic &amp; start</button>
-    <p class="fine">Sing the note in the octave you hear. Press H or tap the note to hear it again. P pauses. · v27</p>
+    <p class="fine" style="text-align:center">Warm up, breathe, stay relaxed. Take breaks, and stop if it hurts.</p>
     <button class="link" id="nomic" type="button">Play without mic (drag to aim)</button>
   </div>
 </div>
@@ -158,7 +157,6 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const SHIRTS=['#3e4f72','#7a3b2c','#4f6145','#5c4a72','#7d6a45','#6b2730'];
 const SKINS=['#8fa56b','#98a07a','#7f9a72','#a3a184'];
 const PCOL=['#ff8a2a','#4fd1c5'];
-const MODEHINT={easy:'Natural notes only: do, re, mi, fa, sol, la, ti.',hard:'All 12 notes, half tones too (di, ri, fi, si, li). Faster zombies, tighter aim.',duo:'',chaos:'Everything mixed, a bit more each level: fast and slow zombies, then flyers, surprise attacks, bosses, lurchers, blackouts and two at once.'};
 
 let micStream=null,micSrc=null,actx=null,analyser=null,tbuf=null,fbuf=null,mode='voice',VLO=48,VHI=72,game='easy';
 let state='menu',score=0,lives=3,streak=0,kills=0,best={};
@@ -293,6 +291,7 @@ function pickNote(lane){
   lastNote=i;return NOTES[i];
 }
 function spawn(lane){
+  delete pointers[lane]; // drag to aim: each new zombie starts with the aim off target
   const level=levelNow()-1,hard=game==='hard';
   const sp=game==='chaos'?Math.min(0.34,0.045+level*0.04):Math.min(hard?0.5:0.45,(hard?0.065:0.05)+level*(hard?0.07:0.06));
   const chaos=game==='chaos';let x=game==='duo'?[-0.95,0.95][lane]:(Math.random()*2-1)*0.55;
@@ -399,7 +398,7 @@ function gameOver(){
 const NN=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 document.querySelectorAll('.vbtn').forEach(b=>b.onclick=()=>{VLO=+b.dataset.lo;VHI=+b.dataset.hi;document.querySelectorAll('.vbtn').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
   $('rangehint').textContent='Two octaves: '+NN(VLO)+' up to '+NN(VHI)+'.'});
-for(const g of ['easy','hard','chaos'])$('m-'+g).onclick=()=>{game=g;for(const h of ['easy','hard','chaos'])$('m-'+h).setAttribute('aria-pressed',String(h===g));$('modehint').textContent=MODEHINT[g]};
+for(const g of ['easy','hard','chaos'])$('m-'+g).onclick=()=>{game=g;for(const h of ['easy','hard','chaos'])$('m-'+h).setAttribute('aria-pressed',String(h===g))};
 $('n-short').onclick=()=>{LOCKT=0.55;$('n-short').setAttribute('aria-pressed','true');$('n-long').setAttribute('aria-pressed','false')};
 $('n-long').onclick=()=>{LOCKT=1.1;$('n-long').setAttribute('aria-pressed','true');$('n-short').setAttribute('aria-pressed','false')};
 $('play').onclick=()=>begin(true);
