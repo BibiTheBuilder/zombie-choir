@@ -156,16 +156,15 @@ const NATURAL=[0,2,4,5,7,9,11];
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const SHIRTS=['#3e4f72','#7a3b2c','#4f6145','#5c4a72','#7d6a45','#6b2730'];
 const SKINS=['#8fa56b','#98a07a','#7f9a72','#a3a184'];
-const PCOL=['#ff8a2a','#4fd1c5'];
 
-let micStream=null,micSrc=null,actx=null,analyser=null,tbuf=null,fbuf=null,mode='voice',VLO=48,VHI=72,game='easy';
+let micStream=null,micSrc=null,actx=null,analyser=null,tbuf=null,mode='voice',VLO=48,VHI=72,game='easy';
 let state='menu',score=0,lives=3,streak=0,kills=0,best={};
 let zombies=[],laneTimers=[0,0],lastNote=-1;
 let gore=[],embers=[],smoke=[];
 let aimX=0,aimY=0,recoil=0,flash=0,hurt=0,shake=0;
 let pitch=-1,muteUntil=0,pointers={},t=0,overTimer=0,paused=false;
 let LOCKT=0.55,elapsed=0,hitStop=0,pops=[],spawnCount=0,boT=12,boLeft=0,lightning=0,thrillerNext=false;const MAXLIVES=3;
-try{best=JSON.parse(localStorage.getItem('hc-best3')||'{}')||{}}catch(e){best={}}
+try{const saved=JSON.parse(localStorage.getItem('hc-best3')||'{}');best={};for(const g of ['easy','hard','chaos']){const b=saved&&saved[g];if(b&&Number.isFinite(b.kills)&&Number.isFinite(b.time))best[g]={kills:b.kills,time:b.time}}}catch(e){best={}}
 
 const horde=Array.from({length:9},()=>({x:(Math.random()*2-1)*0.8,z:0.01+Math.random()*0.06,p:Math.random()*6}));
 const barrels=[{side:-1,u:0.2},{side:1,u:0.4},{side:-1,u:0.62},{side:1,u:0.86}];
@@ -255,23 +254,8 @@ function detectPitch(){
   const T0=a?mp-b/(2*a):mp;const f=actx.sampleRate/T0;
   return (f>65&&f<1200)?f:-1;
 }
-function wrapCents(c){c=((c%1200)+1200)%1200;return c>600?c-1200:c}
 
 
-/* two singers at once: per target note, find where the sung energy sits around it */
-function rmsNow(){analyser.getFloatTimeDomainData(tbuf);let r=0;for(let i=0;i<tbuf.length;i++)r+=tbuf[i]*tbuf[i];return Math.sqrt(r/tbuf.length)}
-function chromaFor(targets){
-  analyser.getFloatFrequencyData(fbuf);
-  const bw=actx.sampleRate/analyser.fftSize;const hist=targets.map(()=>new Float32Array(61));let total=0;
-  const lo=Math.floor(75/bw),hi=Math.min(fbuf.length-1,Math.ceil(1400/bw));
-  for(let k=lo;k<=hi;k++){const db=fbuf[k];if(!(db>-95))continue;const m=Math.pow(10,db/10);total+=m;
-    const midi=69+12*Math.log2(k*bw/440);
-    for(let j=0;j<targets.length;j++){const c=wrapCents((midi-targets[j])*100);if(c>-300&&c<300)hist[j][Math.round(c/10)+30]+=m}}
-  return hist.map(h=>{let bestv=-1,bi=30;for(let i=1;i<60;i++){const v=h[i-1]+h[i]+h[i+1];if(v>bestv){bestv=v;bi=i}}
-    // refine with weighted centre
-    let ws=0,wv=0;for(let i=Math.max(0,bi-3);i<=Math.min(60,bi+3);i++){ws+=h[i]*(i-30)*10;wv+=h[i]}
-    return{off:wv>0?ws/wv:0,str:total>0?bestv/total:0}});
-}
 /* ---------- game flow ---------- */
 function toast(msg,ms=4500){const el=$('toast');el.textContent=msg;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,ms)}
 function fmtTime(x){x=Math.floor(x);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')}
@@ -280,7 +264,7 @@ function updateHud(){$('time').textContent=fmtTime(elapsed);$('streak').textCont
 function levelNow(){return 1+Math.floor(kills/5)}
 function banner(big,small){const el=$('banner');el.hidden=true;el.textContent='';el.append(big);if(small){const s2=document.createElement('small');s2.textContent=small;el.append(s2)}
   void el.offsetWidth;el.hidden=false;clearTimeout(banner.t);banner.t=setTimeout(()=>el.hidden=true,2300)}
-function laneCount(){return game==='duo'||game==='chaos'?2:1}
+function laneCount(){return game==='chaos'?2:1}
 function wrapSemi(d){d=((d%12)+12)%12;return d>6?d-12:d}
 function pickNote(lane){
   const pool=game==='hard'||(game==='chaos'&&Math.random()<0.3)?NOTES.map((_,i)=>i):NATURAL;
@@ -294,7 +278,7 @@ function spawn(lane){
   delete pointers[lane]; // drag to aim: each new zombie starts with the aim off target
   const level=levelNow()-1,hard=game==='hard';
   const sp=game==='chaos'?Math.min(0.34,0.045+level*0.04):Math.min(hard?0.5:0.45,(hard?0.065:0.05)+level*(hard?0.07:0.06));
-  const chaos=game==='chaos';let x=game==='duo'?[-0.95,0.95][lane]:(Math.random()*2-1)*0.55;
+  const chaos=game==='chaos';let x=(Math.random()*2-1)*0.55;
   if(chaos){const o=zombies.find(z=>z.lane!==lane&&!z.dying);if(o)x=-Math.sign(o.x||1)*(0.45+Math.random()*0.35)}
   const zb={lane,z:0,x,note:pickNote(lane),dying:0,phase:Math.random()*6,speed:sp,
     shirt:pick(SHIRTS),skin:pick(SKINS),pants:pick(PANTS),outfit:pick(OUTFITS),w:pick([0.78,1,1,1.45]),ht:pick([0.82,1,1,1.18]),
@@ -347,17 +331,16 @@ function startGame(){
   laneTimers=[0.8,game==='chaos'?10+Math.random()*8:2.6].slice(0,laneCount());spawnCount=0;boT=12;boLeft=0;lightning=0;thrillerNext=false;
   $('start').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('bottom').hidden=false;$('killsbox').hidden=false;updateHud();
   aimX=W/2;aimY=H*0.6;
-  $('readout').textContent=mode==='aim'?(game==='duo'?'Drag left side / right side to aim':'Drag to aim'):(game==='duo'?'P1 sings left · P2 sings right':'Sing!');
+  $('readout').textContent=mode==='aim'?'Drag to aim':'Sing!';
 }
 async function begin(withMic){
   ensureAudio();
   if(withMic){
     try{
-      if(!analyser){
-        analyser=actx.createAnalyser();await openMic();
-      }
-      analyser.fftSize=game==='duo'?16384:2048;analyser.smoothingTimeConstant=0.5;
-      tbuf=new Float32Array(analyser.fftSize);fbuf=new Float32Array(analyser.frequencyBinCount);
+      if(!analyser)analyser=actx.createAnalyser();
+      if(!micStream)await openMic();
+      analyser.fftSize=2048;analyser.smoothingTimeConstant=0.5;
+      tbuf=new Float32Array(analyser.fftSize);
       mode='voice';
     }catch(e){
       mode='aim';toast('The mic is blocked here, so drag up and down to aim. To sing, open the file in Chrome and allow the mic.',7000);
@@ -388,7 +371,7 @@ function gameOver(){
   $('banner').hidden=true;state='over';
   const b=best[game]||{kills:0,time:0};const isBest=kills>b.kills||(kills===b.kills&&elapsed>b.time);
   if(isBest){best[game]={kills,time:elapsed};try{localStorage.setItem('hc-best3',JSON.stringify(best))}catch(e){}}
-  const label={easy:'Easy',hard:'Hard',chaos:'Chaos'}[game]||'';
+  const label={easy:'Easy',hard:'Harder',chaos:'Chaos'}[game]||'';
   $('final').textContent=kills;
   $('bestline').textContent='Survived '+fmtTime(elapsed)+'  ·  '+label+' best: '+best[game].kills+' kills'+(isBest&&kills>0?'  ·  New best!':'');
   $('over').hidden=false;$('bottom').hidden=true;setTimeout(()=>$('again').focus(),50);
@@ -404,12 +387,16 @@ $('n-long').onclick=()=>{LOCKT=1.1;$('n-long').setAttribute('aria-pressed','true
 $('play').onclick=()=>begin(true);
 $('nomic').onclick=()=>begin(false);
 $('again').onclick=()=>{ensureAudio();begin(mode==='voice')};
-$('menu').onclick=()=>{state='menu';zombies=[];$('over').hidden=true;$('hud').hidden=true;$('killsbox').hidden=true;$('start').hidden=false};
+$('menu').onclick=()=>{stopMic();state='menu';zombies=[];$('over').hidden=true;$('hud').hidden=true;$('killsbox').hidden=true;$('start').hidden=false};
 $('hear').onclick=()=>{ensureAudio();replayAll()};
+function stopMic(){
+  try{micSrc&&micSrc.disconnect()}catch(e){}
+  if(micStream)micStream.getTracks().forEach(t=>{t.onended=null;try{t.stop()}catch(e){}});
+  micStream=null;micSrc=null;
+}
 async function openMic(){
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  try{micSrc&&micSrc.disconnect()}catch(e){}
-  if(micStream)micStream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+  stopMic();
   micStream=stream;micSrc=actx.createMediaStreamSource(stream);micSrc.connect(analyser);
   stream.getAudioTracks().forEach(t=>{t.onended=()=>{if(state==='play')reviveMic()}});
 }
@@ -436,12 +423,10 @@ addEventListener('keydown',e=>{
   if(e.key==='p'||e.key==='P'||e.key==='Escape'){if(state==='play'||paused)setPause(!paused)}
   if(mode==='aim'&&state==='play'){
     const mv=(lane,d)=>{const zb=zombies.find(z=>z.lane===lane);pointers[lane]=(pointers[lane]??(zb?zb.sy:H*0.6))+d;e.preventDefault()};
-    const right=game==='duo'?1:0;
-    if(e.key==='ArrowUp')mv(right,-24);if(e.key==='ArrowDown')mv(right,24);
-    if(game==='duo'){if(e.key==='w'||e.key==='W')mv(0,-24);if(e.key==='s'||e.key==='S')mv(0,24)}
+    if(e.key==='ArrowUp')mv(0,-24);if(e.key==='ArrowDown')mv(0,24);
   }
 });
-const laneAt=x=>game==='duo'?(x<W/2?0:1):0;
+const laneAt=()=>0;
 cv.addEventListener('pointerdown',e=>{
   for(const zb of zombies){if(!zb.dying&&e.clientX>zb.bx&&e.clientX<zb.bx+zb.bw&&e.clientY>zb.by&&e.clientY<zb.by+zb.bh){playRef(zb.note,zb.midi);return}}
   if(mode==='aim')pointers[laneAt(e.clientX)]=e.clientY;
@@ -796,9 +781,9 @@ function drawBadge(zb,P){
   const y=zb.hy-zb.hr*(zb.twoHeads?2.4:2.7)-12*bs-fs*1.2;const label=zb.note.s,sub=zb.note.n+(Math.floor(zb.midi/12)-1)+(zb.boss?' ×'+zb.hp:'');
   ctx.font=`700 ${fs}px 'Barlow Condensed', 'Arial Narrow', sans-serif`;const tw=ctx.measureText(label).width;
   ctx.font=`700 ${ss}px 'Barlow Condensed', sans-serif`;const sw2=ctx.measureText(sub).width;
-  const w=tw+sw2+30*bs,h=fs*1.2;let x=Math.min(W-w-8,Math.max(8,P.cx-w/2));if(game==='duo'){x=zb.lane===0?Math.min(x,W/2-w-6):Math.max(x,W/2+6)}
+  const w=tw+sw2+30*bs,h=fs*1.2;let x=Math.min(W-w-8,Math.max(8,P.cx-w/2));
   zb.bx=x;zb.by=y;zb.bw=w;zb.bh=h;
-  const near=zb.lock>0;const pc=game==='duo'?PCOL[zb.lane]:'#ff8a2a';ctx.fillStyle='rgba(10,7,6,.82)';rr(x,y,w,h,6*bs);ctx.fill();
+  const near=zb.lock>0;const pc='#ff8a2a';ctx.fillStyle='rgba(10,7,6,.82)';rr(x,y,w,h,6*bs);ctx.fill();
   ctx.strokeStyle=near?`rgba(211,39,29,${0.6+0.4*Math.sin(t*20)})`:pc;ctx.lineWidth=2;rr(x,y,w,h,6*bs);ctx.stroke();
   ctx.textBaseline='middle';ctx.textAlign='left';
   ctx.fillStyle=pc;ctx.font=`700 ${fs}px 'Barlow Condensed', 'Arial Narrow', sans-serif`;ctx.fillText(label,x+12*bs,y+h/2+fs*0.04);
@@ -810,7 +795,7 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 
 function drawScope(zb){
   const lf=Math.min(1,zb.lock/(zb.hold||LOCKT));const base=Math.max(26,Math.min(W,H)*0.055);const R=base*(1-0.4*lf);
-  const close=Math.abs(zb.offset)<zb.tol*2.2;const idle=game==='duo'?PCOL[zb.lane]:'rgba(239,230,216,.85)';
+  const close=Math.abs(zb.offset)<zb.tol*2.2;const idle='rgba(239,230,216,.85)';
   const col=lf>0?`rgb(${211+44*lf},${Math.round(160*(1-lf))+39},${Math.round(120*(1-lf))+29})`:(close?'#ffd27a':idle);
   ctx.save();ctx.translate(zb.sx,zb.sy);ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;
   ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();
@@ -818,7 +803,6 @@ function drawScope(zb){
   const g=R*0.35;ctx.beginPath();ctx.moveTo(-R-10,0);ctx.lineTo(-g,0);ctx.moveTo(g,0);ctx.lineTo(R+10,0);ctx.moveTo(0,-R-10);ctx.lineTo(0,-g);ctx.moveTo(0,g);ctx.lineTo(0,R+10);ctx.stroke();
   ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,2.5,0,7);ctx.fill();
   ctx.font=`700 20px 'Barlow Condensed', sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-  if(game==='duo'){ctx.fillStyle=PCOL[zb.lane];ctx.fillText('P'+(zb.lane+1),R+22,-R*0.7)}
   if(Math.abs(zb.offset)>zb.tol&&(mode==='aim'||zb.voiced>0.15)){const up=zb.offset>0;ctx.fillStyle=col;ctx.fillText(up?'▲ HIGHER':'LOWER ▼',0,up?-R-28:R+28)}
   ctx.restore();
 }
@@ -965,13 +949,7 @@ function frame(ts){
   if(state==='play'&&!paused){
     const range=Math.min(260,H*0.32),listening=now()>muteUntil,tolC=game==='hard'?60:80;
     if(mode==='voice'&&analyser&&live.length){
-      if(game==='duo'){
-        const res=(listening&&rmsNow()>0.012)?chromaFor(live.map(z=>60+z.note.pc)):null;
-        live.forEach((zb,i)=>{const r=res&&res[i];
-          if(r&&r.str>0.18){if(zb.voiced<0.05)zb.dSm=r.off;else zb.dSm+=(r.off-zb.dSm)*0.25;zb.voiced=Math.min(1,zb.voiced+dt*4)}
-          else zb.voiced=Math.max(0,zb.voiced-dt*1.2)});
-        pitch=-1;
-      }else{
+      {
         pitch=listening?detectPitch():-1;
         for(const zb of live){
           if(pitch>0){const midi=69+12*Math.log2(pitch/440);const d=(midi-zb.midi)*100;
@@ -1007,7 +985,7 @@ function frame(ts){
   if(state==='play'&&hudTick>0.11)$('time').textContent=fmtTime(elapsed);
   if(state==='dying'){overTimer-=dt;if(overTimer<=0)gameOver()}
 
-  hudTick+=dt;if(hudTick>0.12&&state==='play'&&mode==='voice'&&game!=='duo'){hudTick=0;const el=$('readout');
+  hudTick+=dt;if(hudTick>0.12&&state==='play'&&mode==='voice'){hudTick=0;const el=$('readout');
     if(pitch>0){const mm=69+12*Math.log2(pitch/440),m=Math.round(mm),c=Math.round((mm-m)*100);
       el.textContent='';el.append('You: ');const b=document.createElement('b');b.textContent=NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);el.append(b,' '+(c>0?'+':'')+c+'¢')}
     else if(now()<muteUntil)el.textContent='Listen…';else el.textContent='Sing!'}
