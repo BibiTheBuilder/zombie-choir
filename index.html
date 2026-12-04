@@ -72,6 +72,13 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
 .banner small{display:block;font-size:.42em;color:var(--blood);text-shadow:0 0 18px rgba(211,39,29,.6)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}7%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}12%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.banner{animation:fade 2.2s forwards}@keyframes fade{0%,85%{opacity:1}100%{opacity:0}}}
+.card p.tag{font-family:var(--display);font-size:clamp(30px,8vw,40px);color:#5dff3a;line-height:1;margin-top:-6px;text-shadow:0 0 14px rgba(93,255,58,.55),0 2px 4px #000}
+.steps{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;justify-content:center}
+.steps li:not(.to){display:flex;align-items:center;gap:5px;font-size:clamp(13px,3.8vw,18px);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;
+  background:rgba(10,7,6,.6);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.steps li span{font-size:1.1em}
+.steps .note{font-style:normal;color:#5dff3a;font-size:.8em;margin-left:-1px;text-shadow:0 0 6px rgba(93,255,58,.6)}
+.steps .to{color:#5dff3a;font-size:20px;font-weight:900;text-shadow:0 0 8px rgba(93,255,58,.6)}
 .cta{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--fire);margin:4px 0 -6px}
 .cta .arr{display:inline-block;font-size:28px;font-weight:900;color:#5dff3a;text-shadow:0 0 6px #5dff3a,0 0 16px rgba(93,255,58,.7);animation:bob 1.1s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}
@@ -83,12 +90,23 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
 .big{font-family:var(--display);font-size:64px;color:var(--fire);line-height:1}
 .link{background:none;border:none;color:var(--dim);text-decoration:underline;font-size:17px;letter-spacing:.05em;padding:4px}
 @media (prefers-reduced-motion:reduce){h1{text-shadow:none}}
+@media (max-width:360px){
+  .card h1{font-size:46px}.card p.tag{font-size:26px}
+  .steps li:not(.to){font-size:12px!important;padding:4px 6px!important;gap:2px!important}.steps .to{font-size:13px!important}
+  .cta{font-size:16px;letter-spacing:.06em;gap:6px}.cta .arr{font-size:22px}.opts{padding:10px 8px}
+}
+@media (max-height:740px){
+  .card{gap:10px}.card h1{font-size:min(46px,12vw)}.card p.tag{font-size:26px;margin-top:-2px}
+  .opts{gap:8px;padding:10px 12px 8px}.opt{gap:5px}.vlabel{font-size:16px}.opt .seg button{padding:5px 10px;font-size:15px}
+  button.go{padding:11px 22px;font-size:21px}
+}
 @media (max-width:640px){
   .hud{font-size:17px}.hud .lives{font-size:20px}
   .kills{top:calc(env(safe-area-inset-top,0px) + 48px);transform:none;padding:6px 8px;gap:0}
   .kills span{font-size:15px}.kills b{font-size:40px}.kills em{font-size:13px}
   .bottom{align-items:center}.bottom .seg{flex-wrap:nowrap;gap:6px}.bottom button{font-size:14px;padding:7px 10px;letter-spacing:.06em}
-  .long{display:none}.galbar h2{font-size:28px}
+  .long{display:none}
+  .steps{gap:2px}.steps li:not(.to){font-size:14.5px;letter-spacing:.02em;padding:5px 9px;gap:4px}.steps .to{font-size:16px}.galbar h2{font-size:28px}
   .readout{font-size:15px}.readout b{font-size:20px}
   .card p{font-size:18px}.card .fine{font-size:15px}
 }
@@ -116,7 +134,14 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
 <div class="overlay" id="start">
   <div class="card">
     <h1>Zombie Choir</h1>
-    <p>ZOMBIES INCOMING!! Sing the note over their heads! On pitch? Scope goes RED. <strong>BOOM!!!</strong></p>
+    <p class="tag">Sing or get eaten!</p>
+    <ol class="steps">
+      <li><span aria-hidden="true">👂🏽<i class="note">♪</i></span>Hear it</li>
+      <li class="to" aria-hidden="true">→</li>
+      <li><span aria-hidden="true">🎤</span>Sing it</li>
+      <li class="to" aria-hidden="true">→</li>
+      <li><span aria-hidden="true">💥</span>Zombie down</li>
+    </ol>
     <div class="cta"><span class="arr" aria-hidden="true">↓</span>Choose how you sing<span class="arr" aria-hidden="true">↓</span></div>
     <div class="opts">
     <div class="opt">
@@ -189,7 +214,7 @@ let zombies=[],laneTimers=[0,0],lastNote=-1;
 let gore=[],embers=[],smoke=[];
 let aimX=0,aimY=0,recoil=0,flash=0,hurt=0,shake=0;
 let pitch=-1,muteUntil=0,pointers={},t=0,overTimer=0,paused=false;
-let LOCKT=0.55,elapsed=0,hitStop=0,pops=[],spawnCount=0,boT=12,boLeft=0,lightning=0,thrillerNext=false;const MAXLIVES=3;
+let sungOnce=false,LOCKT=0.55,elapsed=0,hitStop=0,pops=[],spawnCount=0,boT=12,boLeft=0,lightning=0,thrillerNext=false;const MAXLIVES=3;
 try{const saved=JSON.parse(localStorage.getItem('hc-best3')||'{}');best={};for(const g of ['easy','hard','chaos']){const b=saved&&saved[g];if(b&&Number.isFinite(b.kills)&&Number.isFinite(b.time))best[g]={kills:b.kills,time:b.time}}}catch(e){best={}}
 
 const horde=Array.from({length:9},()=>({x:(Math.random()*2-1)*0.8,z:0.01+Math.random()*0.06,p:Math.random()*6}));
@@ -360,7 +385,7 @@ function makeThriller(zb){
 }
 function replayAll(){zombies.filter(z=>!z.dying).forEach((z,i)=>setTimeout(()=>playRef(z.note,z.midi,z.prop==='megaphone'),i*1100))}
 function startGame(){
-  score=0;elapsed=0;pops=[];lives=MAXLIVES;streak=0;kills=0;zombies=[];gore=[];pointers={};state='play';setPause(false);
+  sungOnce=false;score=0;elapsed=0;pops=[];lives=MAXLIVES;streak=0;kills=0;zombies=[];gore=[];pointers={};state='play';setPause(false);
   laneTimers=[0.8,game==='chaos'?10+Math.random()*8:2.6].slice(0,laneCount());spawnCount=0;boT=12;boLeft=0;lightning=0;thrillerNext=false;
   $('start').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('bottom').hidden=false;$('killsbox').hidden=false;updateHud();
   aimX=W/2;aimY=H*0.6;
@@ -1345,6 +1370,16 @@ function drawScope(zb){
 }
 function rrp(x,y,w,h,r){rr(x,y,w,h,r)}
 const HANDSTYLE='wolf';
+// first game seconds: tell people their voice is the weapon, until they sing
+function drawSingPrompt(){
+  const p=1+Math.sin(t*6)*0.06,fs=Math.round(Math.min(W*0.12,H*0.09));
+  ctx.save();ctx.translate(W/2,H*0.7);ctx.scale(p,p);ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=`${fs}px Creepster, Impact, sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.85)';
+  ctx.strokeText('🎤 SING! 🎤',0,0);ctx.fillStyle='#5dff3a';ctx.shadowColor='rgba(93,255,58,.7)';ctx.shadowBlur=18;ctx.fillText('🎤 SING! 🎤',0,0);
+  ctx.shadowBlur=0;ctx.font=`700 ${Math.max(14,Math.round(fs*0.32))}px 'Barlow Condensed', sans-serif`;ctx.lineWidth=4;
+  const sub='Sing the note above the zombie, or get eaten!';ctx.strokeText(sub,0,fs*0.75);ctx.fillStyle='#fff';ctx.fillText(sub,0,fs*0.75);
+  ctx.restore();
+}
 function drawGun(){
   const S=Math.min(W,H)*0.0019;const bob=reduced?0:(Math.sin(t*2.2)*4+Math.sin(t*1.1)*2);
   const ang=((aimX-W/2)/W)*0.3+((aimY-H*0.5)/H)*0.05-0.14;
@@ -1518,6 +1553,7 @@ function frame(ts){
   if(hurt>0){ctx.fillStyle=`rgba(180,10,5,${hurt*0.45})`;ctx.fillRect(0,0,W,H);hurt=Math.max(0,hurt-dt*1.2)}
   recoil=Math.max(0,recoil-dt*5);
   if(state==='play'||state==='dying'){for(const zb of zombies)if(!zb.dying&&!zb.attack)drawScope(zb);drawGun()}
+  if(state==='play'&&mode==='voice'&&!sungOnce){if(kills>0||zombies.some(z=>z.voiced>0.4))sungOnce=true;else if(elapsed>0.6)drawSingPrompt()}
   for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.age+=dt;if(p.age>1.1){pops.splice(i,1);continue}
     ctx.save();ctx.globalAlpha=1-p.age/1.1;ctx.font=`700 ${Math.max(22,Math.min(W,H)*0.045)}px 'Barlow Condensed', sans-serif`;ctx.textAlign='center';ctx.fillStyle=p.col;ctx.shadowColor='#000';ctx.shadowBlur=8;
     ctx.fillText(p.txt,p.x,p.y-p.age*50);ctx.restore()}
