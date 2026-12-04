@@ -156,8 +156,8 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
-addEventListener('resize',resize);resize();
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);addEventListener('pageshow',resize);addEventListener('orientationchange',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const NOTES=[{n:'C',s:'DO',pc:0},{n:'C#',s:'DI',pc:1},{n:'D',s:'RE',pc:2},{n:'D#',s:'RI',pc:3},{n:'E',s:'MI',pc:4},{n:'F',s:'FA',pc:5},
@@ -1417,6 +1417,7 @@ function drawLunge(zb){
 let last=performance.now(),hudTick=0;
 const clampC=c=>Math.max(-600,Math.min(600,c));
 function frame(ts){
+  if(cv.clientWidth&&(cv.clientWidth!==W||cv.clientHeight!==H||Math.min(2,window.devicePixelRatio||1)!==DPR))resize();
   const rdt=Math.min(0.05,(ts-last)/1000);last=ts;
   if(galOpen){t+=rdt;drawGallery();requestAnimationFrame(frame);return}let dt=paused?0:rdt;if(hitStop>0){hitStop-=rdt;dt=0}t+=dt;if(state==='play')elapsed+=dt;
   const G=geo();
