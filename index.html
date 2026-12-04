@@ -300,17 +300,18 @@ function spawn(lane){
   else if(r<0.12){zb.kind='alien';zb.skin=pick(['#9fb3a0','#8fa7b8','#a6b88a']);zb.outfit='space';zb.hat='';zb.hair='';zb.beard=false;zb.twoHeads=Math.random()<0.15;zb.prop=Math.random()<0.4?'raygun':''}
   else if(r<0.17){zb.kind='lizard';zb.skin=pick(['#4f7a3a','#3d6a4a','#5f6a2e']);zb.outfit='fur';zb.w=1.3;zb.ht=1.35;zb.hat='';zb.hair='';zb.beard=false;zb.twoHeads=false;zb.prop='';zb.ride='';zb.speed*=0.9}
   else if(r<0.27)makeCreature(zb);
-  else{const v=Math.random();
-    if(v<0.1){zb.outfit='punk';zb.hair='mohawk';zb.prop='eguitar';zb.hat=''}
+  else{const v=Math.random();zb.fem=Math.random()<0.55;
+    if(v<0.1){zb.outfit='punk';zb.hair=zb.fem?pick(['mohawk','liberty','long','kneelong']):'mohawk';zb.prop='eguitar';zb.hat=''}
     else if(v<0.2){zb.outfit=pick(['elvis','ghost','vampire','skeleton']);if(zb.outfit==='elvis'){zb.hair='pompadour';zb.hat='';zb.beard=false}}
     if(Math.random()<0.12){zb.crawl=true;zb.headU=32;zb.prop='';zb.ride='';zb.twoHeads=false;zb.speed*=0.85}
-    if(!zb.crawl&&v>=0.2)dressUp(zb)}
+    if(!zb.crawl&&v>=0.2)dressUp(zb);
+    if(zb.fem)feminize(zb)}
   // level 6 and up: every fifth zombie waves at you, some dance
   if(levelNow()>=6&&!zb.crawl&&!zb.kind&&!zb.gait&&!zb.pose){if(spawnCount%5===0)zb.anim='wave';else if(Math.random()<0.25)zb.anim='dance'}
   // Thriller line-up after a hot streak
   if(thrillerNext&&lane===0&&!zb.crawl){thrillerNext=false;zb.anim='thriller';zb.ride='';zb.prop='';zb.gait='';zb.conga=null;zb.pose='';zb.pet='';
     zb.dancers=[-2,-1,1,2].map(d=>({d,phase:zb.phase,shirt:pick(SHIRTS),skin:pick(SKINS),pants:pick(PANTS),outfit:pick(['shirt','suit','dress','tank']),w:1,ht:pick([0.95,1,1.05]),
-      hair:pick(['short','long','afro','bun','buzz']),hat:'',beard:Math.random()<0.3,anim:'thriller'}));banner('Thriller!','')}
+      hair:pick(['short','long','afro','bun','buzz']),hat:'',beard:Math.random()<0.3,anim:'thriller'})).map(extraDancer);banner('Thriller!','')}
   if(chaos){
     // tricks unlock as you go: L1 speeds, L2 flyers, L3 surprise entrances + bosses, L4 lurchers + blackouts, L5 double trouble
     const L=levelNow();
@@ -642,23 +643,124 @@ const STYLES={ // base outfit shape, torso colour, sleeve colour, leg colour, ha
   stiltwalker:{base:'shirt',torso:'#6b3fa0',legs:'stripes',hat:'tophat',prop:'',gait:'stilts'},
   unicyclist:{base:'shirt',torso:'#d9a62a',prop:'',gait:'unicycle',pose:'wide'}
 };
+// female-presenting zombies: their own outfits, plus lipstick, lashes, earrings and longer hair on any zombie with zb.fem
+const FEM_HAIR=['long','bun','ponytail','pigtails','beehive','kneelong','bob','curls','braid','bob','curls','braid'];
+Object.assign(STYLES,{
+  diva:{base:'dress',shirt:'#6b1a3a',skirt:'gown',hat:'tiara',hair:'curls',prop:'',pose:'diva',fem:1},
+  cheer:{base:'shirt',torso:'#c0201a',skirt:'cheer',skirtC:'#c0201a',legs:'skin',hat:'',hair:'ponytail',prop:'pompoms',pose:'cheer',fem:1},
+  witch:{base:'dress',shirt:'#1d1a24',skirt:'gown',hat:'witch',hair:'long',prop:'broom',fem:1},
+  flapper:{base:'dress',shirt:'#c9a24a',skirt:'fringe',hat:'flapper',hair:'bob',prop:'',pearls:1,fem:1},
+  aerobics:{base:'shirt',torso:'#e8409a',legs:'#2fb0c0',hat:'headband',hair:'curls',prop:'',warmers:1,pose:'aerobic',fem:1},
+  granny:{base:'dress',shirt:'#8a7a9a',torso:'#b88a6a',skirt:'skirt',hat:'curlers',hair:'curls',prop:'handbag',pearls:1,fem:1},
+  fairy:{base:'dress',shirt:'#9ad0c0',skirt:'tutu',hat:'flowers',hair:'long',prop:'wand',wings:1,fem:1},
+  promqueen:{base:'dress',shirt:'#3a5ac0',skirt:'gown',hat:'tiara',hair:'long',prop:'bouquet',sash:1,fem:1},
+  derby:{base:'shirt',torso:'#2a2a30',legs:'#c0201a',hat:'helmet',hair:'pigtails',prop:'',gait:'rollers',pads:1,fem:1},
+  ballerina:{base:'shirt',torso:'#f0c0d0',legs:'#f2d6dc',skirt:'tutu',hat:'',hair:'bun',prop:'',pose:'ballet',fem:1},
+  tennis:{base:'shirt',torso:'#f2eee6',skirt:'skirt',skirtC:'#f2eee6',legs:'skin',hat:'visor',hair:'ponytail',prop:'racket',fem:1},
+  business:{base:'suit',skirt:'skirt',skirtC:'#1d1f26',legs:'skin',hat:'',hair:'bun',prop:'briefcase',pearls:1,fem:1},
+  rockchick:{base:'punk',hat:'',hair:'liberty',prop:'eguitar',fem:1},
+  vampqueen:{base:'vampire',hat:'tiara',hair:'kneelong',prop:'',fem:1},
+  nightgown:{base:'dress',shirt:'#e8e4dc',skirt:'gown',hat:'',hair:'kneelong',prop:'candelabra',fem:1}
+});
+function femLook(zb){
+  zb.fem=true;zb.tache=false;if(zb.style!=='bearded')zb.beard=false;
+  zb.lips=pick(['#7a1020','#5a1a4a','#3a0a10','#a02a4a','#2a1a3a']);zb.ear=Math.random()<0.6;
+}
+function feminize(zb){
+  femLook(zb);
+  if(['bald','buzz','short','stitches','spiky'].includes(zb.hair)&&!['mummy','astro'].includes(zb.style))zb.hair=pick(FEM_HAIR);
+  if(zb.style&&!STYLES[zb.style].fem&&!['mummy','astro','clown','bride','bearded'].includes(zb.style)){
+    if(!['long','kneelong','ponytail','bob','braid','curls','pigtails'].includes(zb.hair))zb.hair=pick(['long','ponytail','bob','braid','curls']);
+    if(['ringmaster','band','tamer','juggler','chef','conductor','groom','strongman','stiltwalker','unicyclist','cannon'].includes(zb.style)&&Math.random()<0.6){zb.skirt=pick(['skirt','skirt','cheer']);zb.skirtC=torsoCol(zb)||zb.shirt}}
+  if(!zb.style&&['shirt','tank','hoodie','raincoat','overalls'].includes(zb.outfit)&&Math.random()<0.45)zb.outfit='dress';
+  if(!zb.style&&zb.outfit!=='dress'&&Math.random()<0.35){zb.skirt=pick(['skirt','skirt','gown','cheer']);zb.skirtC=pick(SHIRTS.concat(['#1d1f26','#7a2a4a']))}
+  if(zb.outfit==='dress'&&!zb.skirt&&Math.random()<0.35){zb.skirt='gown'}
+  if(!zb.prop&&Math.random()<0.25)zb.prop=pick(['handbag','phone','bouquet','umbrella','racket']);
+  if(['beehive','pigtails','kneelong','curls'].includes(zb.hair)&&!['tiara','crown','witch','flowers','headband','curlers','flapper','helmet'].includes(zb.hat))zb.hat='';
+}
+// skirts and gowns, drawn over the legs
+function skirtExtras(zb,sw,W2){
+  const k=zb.skirt;if(!k)return;const c=zb.skirtC||zb.shirt,w=12*W2;
+  if(k==='gown'){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-w,-47);ctx.lineTo(w,-47);ctx.lineTo(w*1.9+sw*2,-1);for(let i=0;i<7;i++){const x=w*1.9-(i+1)*w*3.8/7;ctx.lineTo(x+sw*2+w*0.27,-4-(i%2)*3);ctx.lineTo(x+sw*2,-1)}ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.moveTo(-2,-46);ctx.lineTo(-w*0.6+sw*2,-2);ctx.lineTo(-w*0.2+sw*2,-2);ctx.fill();ctx.beginPath();ctx.moveTo(3,-46);ctx.lineTo(w*0.9+sw*2,-2);ctx.lineTo(w*1.2+sw*2,-2);ctx.fill()}
+  if(k==='skirt'){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-w,-47);ctx.lineTo(w,-47);ctx.lineTo(w*1.25+sw*1.5,-24);ctx.lineTo(-w*1.25+sw*1.5,-24);ctx.closePath();ctx.fill()}
+  if(k==='cheer'){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-w,-47);ctx.lineTo(w,-47);ctx.lineTo(w*1.5+sw*2,-31);ctx.lineTo(-w*1.5+sw*2,-31);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();for(let i=-2;i<=2;i++){ctx.moveTo(i*w*0.3,-46);ctx.lineTo(i*w*0.45+sw*2,-31)}ctx.stroke()}
+  if(k==='fringe'){ctx.fillStyle=c;ctx.fillRect(-w,-47,w*2,6);ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=12;i++){const x=-w+i*w/6;ctx.moveTo(x,-42);ctx.lineTo(x+Math.sin(t*9+i+zb.phase)*2.5,-24)}ctx.stroke()}
+  if(k==='tutu'){for(let i=0;i<3;i++){ctx.fillStyle=i===1?'rgba(255,255,255,.35)':'rgba(240,180,205,.85)';ctx.beginPath();ctx.ellipse(0,-42-i*1.5,w*1.7-i*2,4.5,sw*0.05,0,7);ctx.fill()}}
+}
+// fairy wings (behind the body)
+function femBack(zb,sw){
+  if(!STYLES[zb.style]||!STYLES[zb.style].wings)return;const f=Math.sin(t*10+zb.phase)*3;
+  for(const d of [-1,1]){ctx.fillStyle='rgba(190,240,230,.45)';ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=0.6;ctx.beginPath();ctx.ellipse(d*(14+f*0.3),-74,10,15,d*(0.5+f*0.03),0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(d*12,-54,7,10,d*-0.4,0,7);ctx.fill();ctx.stroke()}
+}
+// pearls, sashes, leg warmers, knee pads
+function femFront(zb,tw){
+  const S=STYLES[zb.style]||{};
+  if(S.pearls){ctx.fillStyle='#f2eee6';for(let i=0;i<9;i++){const a=Math.PI*0.15+i/8*Math.PI*0.7;ctx.beginPath();ctx.arc(Math.cos(a)*7,-71+Math.sin(a)*(zb.style==='flapper'?16:6),1.2,0,7);ctx.fill()}}
+  if(S.sash){ctx.save();ctx.beginPath();ctx.moveTo(-tw,-71);ctx.lineTo(-tw+5,-71);ctx.lineTo(tw,-46);ctx.lineTo(tw-5,-44);ctx.closePath();ctx.fillStyle='#f2eee6';ctx.fill();ctx.restore()}
+}
+function femLegs(zb,W2){
+  const S=STYLES[zb.style]||{},lx=6*Math.min(W2,1.2);
+  if(S.warmers){ctx.fillStyle='#f2d03a';for(const d of [-1,1]){ctx.fillRect(d*lx-4,-16,8,10);ctx.fillStyle='rgba(0,0,0,.15)';ctx.fillRect(d*lx-4,-12,8,1);ctx.fillRect(d*lx-4,-9,8,1);ctx.fillStyle='#f2d03a'}}
+  if(S.pads){ctx.fillStyle='#111';for(const d of [-1,1]){ctx.beginPath();ctx.ellipse(d*lx,-22,4.5,3.6,0,0,7);ctx.fill()}}
+}
+// held items for the new outfits
+function femProps(pr,zb){
+  if(pr==='pompoms'){{const x=0,y=-2;ctx.fillStyle='#f2eee6';ctx.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+t*2;ctx.moveTo(x,y);ctx.arc(x+Math.cos(a)*4,y+Math.sin(a)*4,2.4,0,7)}ctx.fill();ctx.fillStyle='#c0201a';ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill()}}
+  if(pr==='broom'){ctx.save();ctx.rotate(0.35);ctx.strokeStyle='#6a4426';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(0,30);ctx.stroke();ctx.fillStyle='#b8902a';ctx.beginPath();ctx.moveTo(-1.5,28);ctx.lineTo(1.5,28);ctx.lineTo(6,44);ctx.lineTo(-6,44);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(90,60,20,.6)';ctx.lineWidth=0.5;ctx.beginPath();for(let i=-2;i<=2;i++){ctx.moveTo(i*0.6,29);ctx.lineTo(i*2.4,44)}ctx.stroke();ctx.restore()}
+  if(pr==='wand'){ctx.strokeStyle='#e8e2d0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(5,-12);ctx.stroke();ctx.fillStyle='#f2e06a';ctx.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*0.8+t;ctx.lineTo(5+Math.cos(a)*3.6,-14+Math.sin(a)*3.6)}ctx.closePath();ctx.fill();
+    for(let i=0;i<3;i++){const ph=(t*0.8+i/3+zb.phase)%1;ctx.fillStyle=`rgba(255,240,150,${1-ph})`;ctx.beginPath();ctx.arc(5+Math.sin(ph*7+i)*5,-14+ph*16,0.8,0,7);ctx.fill()}}
+}
+// new hairstyles
+function femHair(zb){
+  const h=zb.hair,hc='#3a2418';
+  if(h==='bob'){ctx.fillStyle=hc;ctx.beginPath();ctx.ellipse(0,-4,9.6,7.6,0,Math.PI,0);ctx.fill();ctx.fillRect(-9.6,-4,3.4,9);ctx.fillRect(6.2,-4,3.4,9);ctx.fillRect(-7,-7.5,14,3)}
+  if(h==='curls'){ctx.fillStyle='#7a3a18';ctx.beginPath();for(let i=0;i<14;i++){const a=Math.PI*0.85+i/13*Math.PI*1.3,r=9.5;ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r-2);ctx.arc(Math.cos(a)*r,Math.sin(a)*r-2,3.4,0,7)}ctx.fill()}
+  if(h==='braid'){ctx.fillStyle=hc;ctx.beginPath();ctx.ellipse(0,-6.5,8.4,4.6,0,Math.PI,0);ctx.fill();for(let i=0;i<6;i++){ctx.beginPath();ctx.ellipse(7.5+(i%2)*0.8+Math.sin(t*3+zb.phase)*0.4*i,-2+i*3.4,2.2,2.2,0,0,7);ctx.fill()}ctx.fillStyle=zb.hatC||'#d3271d';ctx.fillRect(6.6,18,3,1.6)}
+}
+// new hats
+function femHats(zb){
+  const h=zb.hat;
+  if(h==='tiara'){ctx.fillStyle='#d8dde4';ctx.beginPath();ctx.moveTo(-6,-8);ctx.lineTo(-4,-11);ctx.lineTo(-2,-9.5);ctx.lineTo(0,-14);ctx.lineTo(2,-9.5);ctx.lineTo(4,-11);ctx.lineTo(6,-8);ctx.closePath();ctx.fill();ctx.fillStyle='#d3271d';ctx.beginPath();ctx.arc(0,-11,1,0,7);ctx.fill()}
+  if(h==='witch'){ctx.fillStyle='#1d1a24';ctx.beginPath();ctx.ellipse(0,-7.5,13,2.6,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(7,-8);ctx.quadraticCurveTo(3,-18,6+Math.sin(t*2+zb.phase),-27);ctx.quadraticCurveTo(-2,-18,-7,-8);ctx.fill();ctx.fillStyle='#6b3fa0';ctx.fillRect(-6.5,-10.5,13,2)}
+  if(h==='flapper'){ctx.fillStyle='#1d1a24';ctx.fillRect(-9,-7.5,18,2);ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(5,-6.5,1.4,0,7);ctx.fill();ctx.fillStyle='#f2eee6';ctx.beginPath();ctx.ellipse(7,-13+Math.sin(t*4+zb.phase)*0.6,1.6,6,0.4,0,7);ctx.fill()}
+  if(h==='headband'){ctx.fillStyle='#2fb0c0';ctx.fillRect(-9,-6.5,18,2.6)}
+  if(h==='curlers'){ctx.fillStyle='#e8a9c4';for(let i=0;i<5;i++){ctx.save();ctx.translate(-6+i*3,-9-Math.sin(i/4*Math.PI)*2.5);ctx.fillRect(-1.4,-2.2,2.8,4.4);ctx.restore()}ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=0.5;ctx.beginPath();ctx.ellipse(0,-7,9,4,0,Math.PI,0);ctx.stroke()}
+  if(h==='flowers'){for(let i=0;i<6;i++){const a=Math.PI+i/5*Math.PI;ctx.fillStyle=['#f2a0c0','#f2e06a','#f2f2f2'][i%3];ctx.beginPath();ctx.arc(Math.cos(a)*8.4,Math.sin(a)*4-6,1.9,0,7);ctx.fill()}}
+  if(h==='visor'){ctx.fillStyle='#f2eee6';ctx.fillRect(-8,-7.2,16,2);ctx.beginPath();ctx.ellipse(3,-6,8,1.6,0,0,Math.PI);ctx.fill()}
+}
+// lipstick, lashes and earrings
+function femFace(zb,jaw){
+  if(!zb.fem)return;
+  ctx.strokeStyle=zb.lips||'#7a1020';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(0.4,5,3.6,1.9+jaw,0,0,7);ctx.stroke();
+  ctx.strokeStyle='#070505';ctx.lineWidth=0.9;ctx.beginPath();for(const [x,y] of [[-3,-1],[3.2,-0.6]])for(let i=-1;i<=1;i++){ctx.moveTo(x+i*1.1,y-1.6);ctx.lineTo(x+i*1.8,y-3.4)}ctx.stroke();
+  if(zb.ear){ctx.strokeStyle='#d9b02a';ctx.lineWidth=0.7;ctx.beginPath();ctx.arc(-8.2,3.4,1.4,0,7);ctx.moveTo(9.6,3.4);ctx.arc(8.2,3.4,1.4,0,7);ctx.stroke()}
+}
+// a random extra zombie for the conga line or the Thriller dancers
+function extraDancer(o){
+  if(Math.random()<0.5){o.fem=true;o.lips=pick(['#7a1020','#5a1a4a','#a02a4a']);o.hair=pick(FEM_HAIR);o.beard=false;if(Math.random()<0.5)o.outfit='dress';else if(Math.random()<0.5){o.skirt=pick(['skirt','gown']);o.skirtC=pick(SHIRTS)}}
+  return o;
+}
 const NEW_PROPS=['micstand','megaphone','candelabra','trolley','tuba','lantern','hand','boombox','fishrod','gnome','balloons','umbrella','balloon','hymnbook','bouquet'];
 const NEW_HAIR=['kneelong','liberty','afrocomb','pigtails','stitches','beehive','bedhead'];
 const NEW_HATS=['crown','wizard','cone','tophat'];
 const GAITS=['rollers','moonwalk','pogo','limp','conga','stilts','unicycle'];
 function dressUp(zb){
-  if(Math.random()<0.42){const name=pick(Object.keys(STYLES)),s=STYLES[name];zb.style=name;zb.outfit=s.base;
+  if(Math.random()<0.42){const all=Object.keys(STYLES),pool=zb.fem?all.filter(n=>n!=='groom').concat(all.filter(n=>STYLES[n].fem)):all.filter(n=>!STYLES[n].fem&&n!=='bride'&&n!=='bearded');
+    const name=pick(pool),s=STYLES[name];zb.style=name;zb.outfit=s.base;if(s.skirt){zb.skirt=s.skirt;zb.skirtC=s.skirtC||zb.shirt}
     if(s.shirt)zb.shirt=s.shirt;if('hat' in s)zb.hat=s.hat;if('prop' in s)zb.prop=s.prop;if(s.hair)zb.hair=s.hair;if(s.gait)zb.gait=s.gait;if(s.pose)zb.pose=s.pose;if(s.look)zb.looks=[s.look];
     zb.beard=name==='bearded'||(name==='groom'&&Math.random()<0.3);if(name==='strongman')zb.tache=true;if(name==='pjs')zb.pjs=pick(['#9fc4e8','#e8a9c4','#b8e0a8']);
     if(name==='tamer')zb.pet='lion';zb.twoHeads=false;zb.ride=''}
   else{if(Math.random()<0.45)zb.prop=pick(NEW_PROPS);if(Math.random()<0.35)zb.hair=pick(NEW_HAIR);if(!zb.hat&&Math.random()<0.18)zb.hat=pick(NEW_HATS)}
-  if(zb.hair==='beehive'||zb.hair==='pigtails'||zb.hair==='kneelong')zb.hat=zb.hat==='crown'?'crown':'';
+  if(zb.hair==='beehive'||zb.hair==='pigtails'||zb.hair==='kneelong')zb.hat=['crown','tiara','flowers','headband','curlers','witch'].includes(zb.hat)?zb.hat:'';
   if(zb.hat==='cone'&&Math.random()<0.5){zb.hat='';zb.prop='cone'}
   if(!zb.style||!['astro','mummy'].includes(zb.style)){zb.looks=zb.looks||[];for(const l of ['eyestalk','shrooms','glow'])if(Math.random()<0.07)zb.looks.push(l)}
   if(!zb.gait&&Math.random()<0.24){zb.gait=pick(GAITS);zb.ride=''}
   if(zb.gait==='stilts'||zb.gait==='unicycle'||zb.gait==='pogo'){if(['trolley','tuba','drum','dragteddy'].includes(zb.prop))zb.prop=''}
   if(zb.gait==='conga'){zb.speed*=0.8;zb.conga=[0,1].map(()=>({phase:Math.random()*6,shirt:pick(SHIRTS),skin:pick(SKINS),pants:pick(PANTS),outfit:pick(['shirt','suit','dress','tank','hoodie']),
-    w:1,ht:pick([0.92,1,1.06]),hair:pick(['short','long','afro','bun','buzz','bedhead','pigtails']),hat:'',hatC:zb.hatC,beard:Math.random()<0.3,pose:'conga'}));zb.pose='conga'}
+    w:1,ht:pick([0.92,1,1.06]),hair:pick(['short','long','afro','bun','buzz','bedhead','pigtails']),hat:'',hatC:zb.hatC,beard:Math.random()<0.3,pose:'conga'})).map(extraDancer);zb.pose='conga'}
   if(zb.gait==='cannon'){zb.speed*=1.5;zb.tx=zb.x;zb.x=(Math.random()<0.5?-1:1)*1.15}
   if(zb.gait==='rollers')zb.speed*=1.1;
   if(zb.prop==='tuba')zb.speed*=0.85;
@@ -668,8 +770,8 @@ function makeCreature(zb,kind){
   const C={dragon:['#4f8a3a',78,1.1,0.95],unicorn:['#e6e2ea',84,1.05,1],griffin:['#b08a4a',80,1.05,1],phoenix:['#3a2a26',76,1.05,1.05],mermaid:['#8fa56b',86,1,0.8],
     yeti:['#e8eef2',90,1.3,0.85],centaur:['#8fa56b',112,1.05,1.1],pegasus:['#d8dde4',84,1.05,1],seal:['#6f7780',60,0.9,0.75]}[k];
   zb.skin=C[0];zb.headU=C[1];zb.ht=C[2];zb.speed*=C[3];
-  if(k==='mermaid'){zb.hair='long';zb.prop='shell';zb.shirt='#3f8a7a'}
-  if(k==='centaur'){zb.hair=pick(['long','short','bedhead']);zb.shirt=pick(SHIRTS);zb.coat=pick(['#6a4426','#3a2a1e','#8a6a4a'])}
+  if(k==='mermaid'){zb.hair='long';zb.prop='shell';zb.shirt='#3f8a7a';femLook(zb)}
+  if(k==='centaur'){zb.hair=pick(['long','short','bedhead']);if(Math.random()<0.5){femLook(zb);zb.hair=pick(FEM_HAIR)}zb.shirt=pick(SHIRTS);zb.coat=pick(['#6a4426','#3a2a1e','#8a6a4a'])}
   if(k==='pegasus')zb.fly=true;
   if(k==='yeti')zb.w=1.4;
 }
@@ -691,11 +793,11 @@ function gaitSpeed(zb){
   if(g==='cannon')return zb.z<0.15?2.2:1;
   return 1;
 }
-function legCol(zb){const s=STYLES[zb.style];if(!s||!s.legs)return null;if(s.legs==='pjs')return zb.pjs;if(s.legs==='stripes')return '#e8e2d0';return s.legs}
+function legCol(zb){const s=STYLES[zb.style];if(!s||!s.legs)return null;if(s.legs==='skin')return zb.skin;if(s.legs==='pjs')return zb.pjs;if(s.legs==='stripes')return '#e8e2d0';return s.legs}
 function torsoCol(zb){const s=STYLES[zb.style];if(!s||!s.torso)return null;if(s.torso==='pjs')return zb.pjs;if(s.torso==='stripes')return '#e8e2d0';return s.torso}
 // behind the body: very long hair, capes, tails, trailing bandages, veil
 function backExtras(zb,W2,sw){
-  const tw=15*W2;
+  const tw=15*W2;femBack(zb,sw);
   if(zb.hair==='kneelong'){ctx.fillStyle='#2a1d15';ctx.beginPath();ctx.moveTo(-10,-92);ctx.quadraticCurveTo(-16+sw*2,-50,-14+sw*3,-14);ctx.lineTo(14+sw*3,-14);ctx.quadraticCurveTo(16+sw*2,-50,10,-92);ctx.fill()}
   if(zb.style==='cannon'){ctx.fillStyle='#c0201a';ctx.beginPath();ctx.moveTo(-tw,-72);ctx.lineTo(tw,-72);ctx.lineTo(tw+8+sw*3,-20);ctx.quadraticCurveTo(0,-14,-tw-8+sw*3,-20);ctx.fill()}
   if(zb.style==='conductor'||zb.style==='ringmaster'){ctx.fillStyle=zb.style==='ringmaster'?'#8e1414':'#141418';for(const d of [-1,1]){ctx.beginPath();ctx.moveTo(d*3,-44);ctx.lineTo(d*tw*0.9,-44);ctx.lineTo(d*(tw*0.7)+sw*2,-18);ctx.lineTo(d*4+sw*2,-22);ctx.fill()}}
@@ -963,7 +1065,7 @@ function drawZombieBody(zb,P,fall,ghost){
   const lx=6*Math.min(W2,1.2);
   ctx.strokeStyle=of==='dress'?skin:of==='elvis'?'#eeeae0':of==='fur'||of==='space'?(of==='space'?'#b8c0c8':skin):of==='skeleton'?'#141216':pants;ctx.lineWidth=of==='dress'?5:8*Math.min(W2,1.25);{const xl=ghost?null:legCol(zb);if(xl)ctx.strokeStyle=xl}
   const ls=zb.ride==='skate'||zb.gait==='rollers'||zb.gait==='unicycle'||zb.gait==='pogo'?0:zb.gait==='limp'?Math.max(0,sw):sw;ctx.beginPath();ctx.moveTo(-lx,-42);ctx.lineTo(-lx-1+ls*3,-2);ctx.moveTo(lx,-42);ctx.lineTo(lx+1-ls*3,-2);ctx.stroke();
-  if(!ghost)groundExtras(zb,gp.lift,W2);
+  if(!ghost){groundExtras(zb,gp.lift,W2);femLegs(zb,W2);skirtExtras(zb,sw,W2)}
   if(of==='dress'){ctx.fillStyle=shirt;ctx.beginPath();ctx.moveTo(-12*W2,-46);ctx.lineTo(12*W2,-46);ctx.lineTo(19*W2+sw*2,-22);ctx.lineTo(8,-24);ctx.lineTo(2,-20);ctx.lineTo(-5,-25);ctx.lineTo(-19*W2+sw*2,-22);ctx.closePath();ctx.fill()}
   // torso
   const tw=15*W2;
@@ -992,7 +1094,7 @@ function drawZombieBody(zb,P,fall,ghost){
   }
   if(of==='ghost'){ctx.fillStyle='rgba(236,234,228,.92)';ctx.beginPath();ctx.moveTo(-tw-3,-74);ctx.quadraticCurveTo(0,-80,tw+3,-74);ctx.lineTo(tw+4,-36);
     for(let i=0;i<6;i++){const x=tw+4-(i+1)*(2*tw+8)/6;ctx.lineTo(x+(2*tw+8)/12,-30-(i%2)*4+Math.sin(t*4+i)*1.5);ctx.lineTo(x,-36)}ctx.closePath();ctx.fill()}
-  if(!ghost)frontExtras(zb,tw);
+  if(!ghost){frontExtras(zb,tw);femFront(zb,tw)}
   // arms reaching
   let sleeve=of==='tank'||of==='dress'||of==='fur'?skin:of==='suit'?'#1d1f26':of==='punk'?'#17161a':of==='elvis'?'#eeeae0':of==='ghost'?'#e6e4de':of==='vampire'||of==='skeleton'?'#141216':of==='space'?'#b8c0c8':shirt;if(!ghost&&of!=='tank'&&torsoCol(zb))sleeve=torsoCol(zb);let rhx=tw-2+16,rhy=-71-sw*2.5-1;
   const arm=(sx,dir,ph)=>{let ex=sx+dir*9,ey=-66+ph*2,hx=sx+dir*15,hy=-71+ph*2.5;
@@ -1001,6 +1103,10 @@ function drawZombieBody(zb,P,fall,ghost){
     else if(an==='thriller'){const q=Math.sin(t*4+zb.phase);ex=sx+dir*5+q*6;ey=-77;hx=sx+dir*7+q*11;hy=-87}
     else if(zb.pose==='wide'){ex=sx+dir*11;ey=-70+ph;hx=sx+dir*22;hy=-72+ph}
     else if(zb.pose==='juggle'){ex=sx+dir*8;ey=-60;hx=sx+dir*10;hy=-74+Math.sin(t*9+dir)*3}
+    else if(zb.pose==='diva'){if(dir===1){ex=sx+8;ey=-84;hx=sx+14;hy=-97}else{ex=sx-2;ey=-58;hx=sx+9;hy=-63}}
+    else if(zb.pose==='cheer'){ex=sx+dir*8;ey=-82;hx=sx+dir*14;hy=-94+Math.sin(t*8+zb.phase)*2}
+    else if(zb.pose==='ballet'){ex=sx+dir*9;ey=-84;hx=sx-dir*3;hy=-98}
+    else if(zb.pose==='aerobic'){const q=Math.sin(t*8+zb.phase+(dir>0?Math.PI:0));ex=sx+dir*9;ey=-72-q*6;hx=sx+dir*10;hy=-84-q*12}
     ctx.strokeStyle=sleeve;ctx.lineWidth=6*Math.min(W2,1.3);ctx.beginPath();ctx.moveTo(sx,-67);ctx.lineTo(ex,ey);ctx.stroke();
     ctx.strokeStyle=skin;ctx.lineWidth=4.5;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();
     if(dir===1){rhx=hx+1;rhy=hy}
@@ -1022,7 +1128,7 @@ function drawZombieBody(zb,P,fall,ghost){
     if(pr==='raygun'){ctx.fillStyle='#c8ccd4';rr(-2,-3,10,4,1.5);ctx.fill();ctx.fillStyle='#7dffb0';ctx.beginPath();ctx.arc(9,-1,1.6,0,7);ctx.fill();ctx.fillStyle='#666';ctx.fillRect(-1,0,3,5)}
     if(pr==='phone'){ctx.fillStyle='#111';rr(-2,-6,4,7,1);ctx.fill();ctx.fillStyle='rgba(120,200,255,.8)';ctx.fillRect(-1.4,-5.3,2.8,5)}
     if(pr==='balloon'){ctx.strokeStyle='rgba(220,220,220,.6)';ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(3,-15,1,-28);ctx.stroke();ctx.fillStyle='#d3271d';ctx.beginPath();ctx.ellipse(1,-33,5,6,0,0,7);ctx.fill()}
-    propExtras(pr,zb);
+    propExtras(pr,zb);femProps(pr,zb);
     ctx.restore()}
   if(!ghost&&zb.ride==='skate'){ctx.fillStyle='#2b2b2f';rr(-14,-3,28,3,1.5);ctx.fill();ctx.fillStyle='#e0c040';for(const x of [-10,10]){ctx.beginPath();ctx.arc(x,1,1.6,0,7);ctx.fill()}}
   if(!ghost&&zb.ride==='bike'){ctx.strokeStyle='#9aa';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-tw-12,-70);ctx.lineTo(tw+12,-70);ctx.stroke();
@@ -1069,7 +1175,7 @@ function drawOneHead(zb,jaw){
   if(zb.hair==='spiky'){ctx.fillStyle='#c9a62a';for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*2.2-1.6,-7);ctx.lineTo(i*2.6,-13.5+Math.abs(i)*0.6);ctx.lineTo(i*2.2+1.6,-7);ctx.fill()}}
   if(zb.hair==='pompadour'){ctx.fillStyle='#0d0b0c';ctx.beginPath();ctx.ellipse(1,-8.5,8.8,5.2,-0.1,Math.PI,0);ctx.fill();ctx.beginPath();ctx.ellipse(-2,-11,6,3.4,-0.3,0,7);ctx.fill();ctx.fillRect(-8.4,-5,1.8,7);ctx.fillRect(6.6,-5,1.8,7)}
   if(zb.hair==='bald'){ctx.strokeStyle='#1a1512';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3,-9);ctx.lineTo(-4,-11);ctx.moveTo(2,-9.5);ctx.lineTo(3,-11.5);ctx.stroke()}
-  hairExtras(zb);
+  hairExtras(zb);femHair(zb);
   // eyes
   ctx.fillStyle='#070505';ctx.beginPath();ctx.ellipse(-3,-1,2.2,1.9,0,0,7);ctx.ellipse(3.2,-0.6,2.1,1.7,0,0,7);ctx.fill();
   ctx.fillStyle='#e8e4c0';ctx.beginPath();ctx.arc(-2.6,-0.8,0.55,0,7);ctx.arc(3.5,-0.4,0.5,0,7);ctx.fill();
@@ -1082,7 +1188,7 @@ function drawOneHead(zb,jaw){
   ctx.fillStyle='#d8cfae';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*1.2-0.2,5-1.5-jaw*0.2);ctx.lineTo(i*1.2+0.4,5-1.5-jaw*0.2+(jaw>2.5?1.8:1.1));ctx.lineTo(i*1.2+1.0,5-1.5-jaw*0.2);ctx.fill()}
   if(jaw>2.5){for(let i=-2;i<=2;i++){const by=5+1.5+jaw*0.98;ctx.beginPath();ctx.moveTo(i*1.2-0.2,by);ctx.lineTo(i*1.2+0.4,by-1.8);ctx.lineTo(i*1.2+1.0,by);ctx.fill()}}
   ctx.fillStyle='#7b1410';ctx.beginPath();ctx.ellipse(1,-6.5,1.6,0.8,0.2,0,7);ctx.fill();
-  faceExtras(zb);
+  faceExtras(zb);femFace(zb,jaw);
   // hats
   const hc=zb.hatC||'#b9322a';
   if(zb.hat==='cap'){ctx.fillStyle=hc;ctx.beginPath();ctx.ellipse(0,-7,8.2,4.8,0,Math.PI,0);ctx.fill();ctx.fillRect(-2,-7.2,12,1.8)}
@@ -1091,7 +1197,7 @@ function drawOneHead(zb,jaw){
   if(zb.hat==='hardhat'){ctx.fillStyle='#e0b020';ctx.beginPath();ctx.ellipse(0,-7,8.6,5.6,0,Math.PI,0);ctx.fill();ctx.fillRect(-10,-7.5,20,1.8);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(-0.8,-12.5,1.6,5)}
   if(zb.hat==='party'){ctx.fillStyle=hc;ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(0,-21);ctx.lineTo(5,-8);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-21,1.6,0,7);ctx.fill()}
   if(zb.hat==='cowboy'){ctx.fillStyle='#6a4426';ctx.beginPath();ctx.ellipse(0,-8,13,2.4,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-6,-8);ctx.quadraticCurveTo(-6,-17,0,-15);ctx.quadraticCurveTo(6,-17,6,-8);ctx.fill()}
-  hatExtras(zb,hc);
+  hatExtras(zb,hc);femHats(zb);
   // paper hat for the burger-shop worker
   if(of==='burger'){ctx.fillStyle='#ece6d6';ctx.beginPath();ctx.moveTo(-8,-6.5);ctx.lineTo(8,-6.5);ctx.lineTo(6,-12.5);ctx.lineTo(-6,-12.5);ctx.closePath();ctx.fill();
     ctx.fillStyle='#b9322a';ctx.fillRect(-7,-9,14,1.6)}
