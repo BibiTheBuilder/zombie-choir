@@ -52,6 +52,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
   text-shadow:0 0 28px rgba(211,39,29,.45);text-wrap:balance}
 .card p{margin:0;font-size:20px;line-height:1.35;color:var(--fg);text-wrap:pretty}
 .card .fine{font-size:17px;color:var(--dim)}
+.card p.privacy{font-size:14px;margin-top:4px;opacity:.85}
 .seg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .seg button{font-size:17px;padding:8px 14px}
 .seg button[aria-pressed="false"]{color:#d8ccb8;border-color:rgba(239,230,216,.35)}
@@ -173,6 +174,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,14vw,96px);co
     <button class="go" id="play" type="button">Allow mic &amp; start</button>
     <p class="fine" style="text-align:center">Warm up, breathe, stay relaxed. Take breaks, and stop if it hurts.</p>
     <button class="link" id="nomic" type="button">Play without mic (drag to aim)</button>
+    <p class="fine privacy">🔒 Your voice stays on your device. Nothing is recorded or sent.</p>
   </div>
 </div>
 
@@ -214,7 +216,7 @@ let zombies=[],laneTimers=[0,0],lastNote=-1;
 let gore=[],embers=[],smoke=[];
 let aimX=0,aimY=0,recoil=0,flash=0,hurt=0,shake=0;
 let pitch=-1,muteUntil=0,pointers={},t=0,overTimer=0,paused=false;
-let sungOnce=false,LOCKT=0.55,elapsed=0,hitStop=0,pops=[],spawnCount=0,boT=12,boLeft=0,lightning=0,thrillerNext=false;const MAXLIVES=3;
+let sungOnce=false,LOCKT=0.55,elapsed=0,hitStop=0,pops=[],spawnCount=0,boT=12,boLeft=0,lightning=0,lineDanceNext=false;const MAXLIVES=3;
 try{const saved=JSON.parse(localStorage.getItem('hc-best3')||'{}');best={};for(const g of ['easy','hard','chaos']){const b=saved&&saved[g];if(b&&Number.isFinite(b.kills)&&Number.isFinite(b.time))best[g]={kills:b.kills,time:b.time}}}catch(e){best={}}
 
 const horde=Array.from({length:9},()=>({x:(Math.random()*2-1)*0.8,z:0.01+Math.random()*0.06,p:Math.random()*6}));
@@ -359,8 +361,8 @@ function spawn(lane,quiet){
     if(zb.fem)feminize(zb)}
   // level 6 and up: every fifth zombie waves at you, some dance
   if(levelNow()>=6&&!zb.crawl&&!zb.kind&&!zb.gait&&!zb.pose){if(spawnCount%5===0)zb.anim='wave';else if(Math.random()<0.25)zb.anim='dance'}
-  // Thriller line-up after a hot streak
-  if(thrillerNext&&lane===0&&!zb.crawl){thrillerNext=false;makeThriller(zb);banner('Thriller!','')}
+  // zombie line dance after a hot streak
+  if(lineDanceNext&&lane===0&&!zb.crawl){lineDanceNext=false;makeLineDance(zb);banner('Line Dance!','')}
   if(chaos){
     // tricks unlock as you go: L1 speeds, L2 flyers, L3 surprise entrances + bosses, L4 lurchers + blackouts, L5 double trouble
     const L=levelNow();
@@ -378,15 +380,15 @@ function spawn(lane,quiet){
   }
   zombies.push(zb);if(!quiet)playRef(zb.note,zb.midi,zb.prop==='megaphone');
 }
-function makeThriller(zb){
-  zb.anim='thriller';zb.ride='';zb.prop='';zb.gait='';zb.conga=null;zb.pose='';zb.pet='';
+function makeLineDance(zb){
+  zb.anim='line dance';zb.ride='';zb.prop='';zb.gait='';zb.conga=null;zb.pose='';zb.pet='';
   zb.dancers=[-2,-1,1,2].map(d=>({d,phase:zb.phase,shirt:pick(SHIRTS),skin:pick(SKINS),pants:pick(PANTS),outfit:pick(['shirt','suit','dress','tank']),w:1,ht:pick([0.95,1,1.05]),
-    hair:pick(['short','long','afro','bun','buzz']),hat:'',beard:Math.random()<0.3,anim:'thriller'})).map(extraDancer);
+    hair:pick(['short','long','afro','bun','buzz']),hat:'',beard:Math.random()<0.3,anim:'line dance'})).map(extraDancer);
 }
 function replayAll(){zombies.filter(z=>!z.dying).forEach((z,i)=>setTimeout(()=>playRef(z.note,z.midi,z.prop==='megaphone'),i*1100))}
 function startGame(){
   sungOnce=false;score=0;elapsed=0;pops=[];lives=MAXLIVES;streak=0;kills=0;zombies=[];gore=[];pointers={};state='play';setPause(false);
-  laneTimers=[0.8,game==='chaos'?10+Math.random()*8:2.6].slice(0,laneCount());spawnCount=0;boT=12;boLeft=0;lightning=0;thrillerNext=false;
+  laneTimers=[0.8,game==='chaos'?10+Math.random()*8:2.6].slice(0,laneCount());spawnCount=0;boT=12;boLeft=0;lightning=0;lineDanceNext=false;
   $('start').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('bottom').hidden=false;$('killsbox').hidden=false;updateHud();
   aimX=W/2;aimY=H*0.6;
   $('readout').textContent=mode==='aim'?'Drag to aim':'Sing!';
@@ -418,7 +420,7 @@ function fire(zb){
       c:Math.random()<0.65?(Math.random()<0.5?'#8e1510':'#c2231a'):(Math.random()<0.5?zb.skin:'#e8e0c8')});}
   deathExtras(zb);congaNext(zb);zb.conga=null;
   laneTimers[zb.lane]=zb.lane===1?14+Math.random()*10:0.5;
-  if(streak>0&&streak%8===0)thrillerNext=true;
+  if(streak>0&&streak%8===0)lineDanceNext=true;
   const lv=levelNow();
   if(lv>lvBefore){lives=MAXLIVES;updateHud();banner('Level '+lv,'Hearts refilled · they move faster');}
 }
@@ -484,26 +486,26 @@ const GAL_LABEL={astro:'astronaut',pjs:'pyjamas',cannon:'cannonball',tamer:'lion
   unicycle:'unicycle',elvis:'rock & roller',bike:'cyclist',skate:'skater'};
 const galLabel=n=>GAL_LABEL[n]||n;
 function galName(z){
-  if(z.dancers)return 'thriller';if(z.boss)return 'boss zombie';if(z.fly&&!z.kind)return 'flyer';if(z.conga)return 'conga line';
+  if(z.dancers)return 'line dance';if(z.boss)return 'boss zombie';if(z.fly&&!z.kind)return 'flyer';if(z.conga)return 'conga line';
   if(z.kind)return z.kind;if(z.crawl)return 'crawler';if(z.style)return galLabel(z.style);if(z.gait)return galLabel(z.gait);
   if(z.anim)return z.anim==='wave'?'waver':'dancer';if(z.ride)return galLabel(z.ride);
   if(['punk','elvis','ghost','vampire','skeleton'].includes(z.outfit))return galLabel(z.outfit);if(z.twoHeads)return 'two heads';return 'zombie'}
 function galBuild(){
   // borrow spawn() to dress the zombies, then put the game back exactly as it was
-  const keep={zombies,spawnCount,thrillerNext,game,lastNote,p0:pointers[0]};
-  zombies=[];thrillerNext=false;game='easy';const pool={};let plain=[];
+  const keep={zombies,spawnCount,lineDanceNext,game,lastNote,p0:pointers[0]};
+  zombies=[];lineDanceNext=false;game='easy';const pool={};let plain=[];
   try{for(let i=0;i<700;i++){spawn(0,true);const z=zombies.pop();if(!(z.conga&&z.conga.length))z.conga=null;const k=galName(z);
     if(k==='zombie'||k==='two heads')plain.push(z);(pool[k]=pool[k]||[]).push(z)}
-  }finally{zombies=keep.zombies;spawnCount=keep.spawnCount;thrillerNext=keep.thrillerNext;game=keep.game;lastNote=keep.lastNote;if(keep.p0===undefined)delete pointers[0];else pointers[0]=keep.p0;}
+  }finally{zombies=keep.zombies;spawnCount=keep.spawnCount;lineDanceNext=keep.lineDanceNext;game=keep.game;lastNote=keep.lastNote;if(keep.p0===undefined)delete pointers[0];else pointers[0]=keep.p0;}
   const extra=(name,f)=>{const z=plain.pop();if(z){f(z);pool[name]=[z]}};
-  extra('thriller',makeThriller);extra('boss zombie',z=>{z.boss=true;z.ht=1.55;z.w=1.5});extra('flyer',z=>{z.fly=true;z.ride=''});
+  extra('line dance',makeLineDance);extra('boss zombie',z=>{z.boss=true;z.ht=1.55;z.w=1.5});extra('flyer',z=>{z.fly=true;z.ride=''});
   extra('waver',z=>{z.anim='wave';z.prop='';z.ride=''});extra('dancer',z=>{z.anim='dance';z.prop='';z.ride=''});
   const land=W>=H,cols=land?8:4,rows=land?4:6;
-  let names=Object.keys(pool).filter(k=>k!=='thriller').sort(()=>Math.random()-0.5).slice(0,cols*rows-2);
-  names.splice(Math.floor(Math.random()*names.length),0,'thriller');
+  let names=Object.keys(pool).filter(k=>k!=='line dance').sort(()=>Math.random()-0.5).slice(0,cols*rows-2);
+  names.splice(Math.floor(Math.random()*names.length),0,'line dance');
   galItems=[];let col=0,row=0;
-  while(names.length&&row<rows){let i=0;if(names[0]==='thriller'&&col===cols-1)i=1;if(i>=names.length)break;
-    const n=names.splice(i,1)[0],span=n==='thriller'?2:1,z=pick(pool[n]);z.dying=0;
+  while(names.length&&row<rows){let i=0;if(names[0]==='line dance'&&col===cols-1)i=1;if(i>=names.length)break;
+    const n=names.splice(i,1)[0],span=n==='line dance'?2:1,z=pick(pool[n]);z.dying=0;
     galItems.push({z,label:n,col,row,span});col+=span;if(col>=cols){col=0;row++}}
   galItems.cols=cols;galItems.rows=rows;
 }
@@ -849,7 +851,7 @@ function femFace(zb,jaw){
   ctx.strokeStyle='#070505';ctx.lineWidth=0.9;ctx.beginPath();for(const [x,y] of [[-3,-1],[3.2,-0.6]])for(let i=-1;i<=1;i++){ctx.moveTo(x+i*1.1,y-1.6);ctx.lineTo(x+i*1.8,y-3.4)}ctx.stroke();
   if(zb.ear){ctx.strokeStyle='#d9b02a';ctx.lineWidth=0.7;ctx.beginPath();ctx.arc(-8.2,3.4,1.4,0,7);ctx.moveTo(9.6,3.4);ctx.arc(8.2,3.4,1.4,0,7);ctx.stroke()}
 }
-// a random extra zombie for the conga line or the Thriller dancers
+// a random extra zombie for the conga line or the line dancers
 function extraDancer(o){
   if(Math.random()<0.5){o.fem=true;o.lips=pick(['#7a1020','#5a1a4a','#a02a4a']);o.hair=pick(FEM_HAIR);o.beard=false;if(Math.random()<0.5)o.outfit='dress';else if(Math.random()<0.5){o.skirt=pick(['skirt','gown']);o.skirtC=pick(SHIRTS)}}
   return o;
@@ -1161,7 +1163,7 @@ function drawZombieBody(zb,P,fall,ghost){
   ctx.rotate(sw*0.04);ctx.lineCap='round';
   const an=ghost?'':(zb.anim||'');
   if(an==='dance')ctx.translate(0,-Math.abs(Math.sin(t*6+zb.phase))*4);
-  if(an==='thriller'){ctx.translate(Math.sin(t*4+zb.phase)*5,0);ctx.rotate(Math.sin(t*4+zb.phase)*0.1)}
+  if(an==='line dance'){ctx.translate(Math.sin(t*4+zb.phase)*5,0);ctx.rotate(Math.sin(t*4+zb.phase)*0.1)}
   const gp=ghost?{lift:0,tilt:0}:gaitPose(zb);ctx.translate(0,-gp.lift);ctx.rotate(gp.tilt);
   if(zb.crawl&&!ghost){const tw=15*W2,cs=zb.shirt,ph=Math.sin(t*5+zb.phase);
     ctx.fillStyle=zb.pants||'#262a33';ctx.beginPath();ctx.ellipse(-10,-7,5,7,0.3,0,7);ctx.ellipse(10,-7,5,7,-0.3,0,7);ctx.fill();
@@ -1225,7 +1227,7 @@ function drawZombieBody(zb,P,fall,ghost){
   const arm=(sx,dir,ph)=>{let ex=sx+dir*9,ey=-66+ph*2,hx=sx+dir*15,hy=-71+ph*2.5;
     if(an==='wave'&&dir===1){ex=sx+7;ey=-81;hx=sx+5+Math.sin(t*12)*4;hy=-96}
     else if(an==='dance'){const q=Math.sin(t*6+zb.phase+(dir>0?Math.PI:0));ey=-64-q*8;hy=-68-q*16}
-    else if(an==='thriller'){const q=Math.sin(t*4+zb.phase);ex=sx+dir*5+q*6;ey=-77;hx=sx+dir*7+q*11;hy=-87}
+    else if(an==='line dance'){const q=Math.sin(t*4+zb.phase);ex=sx+dir*5+q*6;ey=-77;hx=sx+dir*7+q*11;hy=-87}
     else if(zb.pose==='wide'){ex=sx+dir*11;ey=-70+ph;hx=sx+dir*22;hy=-72+ph}
     else if(zb.pose==='juggle'){ex=sx+dir*8;ey=-60;hx=sx+dir*10;hy=-74+Math.sin(t*9+dir)*3}
     else if(zb.pose==='diva'){if(dir===1){ex=sx+8;ey=-84;hx=sx+14;hy=-97}else{ex=sx-2;ey=-58;hx=sx+9;hy=-63}}
